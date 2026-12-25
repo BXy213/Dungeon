@@ -12,7 +12,6 @@ spawn_offset = Vector2(0, 90)
 spawn_radius = 115.0
 health_multiplier = 1
 damage_multiplier = 1
-silver_key_holder = true
 
 [sub_resource type="Resource" id="Group_1"]
 script = ExtResource("2")
@@ -23,7 +22,6 @@ spawn_offset = Vector2(0, -150)
 spawn_radius = 85.0
 health_multiplier = 1
 damage_multiplier = 1
-silver_key_holder = false
 
 [resource]
 script = ExtResource("1")
@@ -31,7 +29,6 @@ display_name = "Crossroads"
 threat_level = 2
 spawn_groups = Array[ExtResource("2")]([SubResource("Group_0"), SubResource("Group_1")])
 reset_policy = 0
-reward_chest = true
 clear_experience = 80
 is_final_objective = false
 

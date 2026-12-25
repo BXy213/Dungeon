@@ -119,22 +119,13 @@ func find_enemy_at_cursor(tolerance: float = 50.0) -> Node:
 	var closest_distance = tolerance
 	
 	for enemy in enemies:
-		if _is_enemy_targetable(enemy):
+		if enemy.is_targetable():
 			var distance = mouse_pos.distance_to(enemy.global_position)
 			if distance < closest_distance:
 				closest_distance = distance
 				closest_enemy = enemy
 	
 	return closest_enemy
-
-func _is_enemy_targetable(enemy: Node) -> bool:
-	if not enemy or not is_instance_valid(enemy):
-		return false
-	if not enemy.visible:
-		return false
-	var parent = enemy.get_parent()
-	var room = parent.get_parent() if parent else null
-	return room == null or room.visible
 
 func add_enemy_highlight(enemy: Node) -> void:
 	"""为敌人添加高亮效果（使用mask层）"""

@@ -13,8 +13,7 @@ const Factory = preload("res://scripts/factories/EnemyFactory.gd")
 		preview_radius = value
 		queue_redraw()
 
-signal changed(point: EncounterPoint)
-signal enemy_killed(point: EncounterPoint)
+signal enemy_killed(experience: int)
 signal completed(point: EncounterPoint)
 
 var state: State = State.DORMANT
@@ -26,7 +25,6 @@ var enabled := false
 var pending_spawns := 0
 var spawn_failed := false
 var outside_time := 0.0
-var reward_node: Node2D
 
 func _get_configuration_warnings() -> PackedStringArray:
 	var errors := PackedStringArray()
@@ -60,7 +58,6 @@ func update_encounter(player: Node2D, delta: float) -> void:
 	var distance := global_position.distance_to(player.global_position)
 	if distance < config.activation_radius + 200 and not record.discovered:
 		record.discovered = true
-		changed.emit(self)
 	if state == State.CLEARED:
 		return
 	match state:
@@ -101,7 +98,6 @@ func activate() -> void:
 			enemy.encounter_returning = false
 			enemy.modulate = Color.WHITE
 	outside_time = 0
-	changed.emit(self)
 
 func _spawn_member(type_id: String, member_id: String, desired: Vector2, group: EncounterSpawnGroup = null) -> void:
 	var candidate: Node = group.enemy_scene.instantiate() if group != null and group.enemy_scene != null else Factory.create_enemy(type_id)
@@ -122,11 +118,9 @@ func _spawn_member(type_id: String, member_id: String, desired: Vector2, group: 
 		enemy.max_health = maxi(1, roundi(enemy.max_health * group.health_multiplier))
 		enemy.health = enemy.max_health
 		enemy.base_attack_damage = maxi(1, roundi(enemy.base_attack_damage * group.damage_multiplier))
-		enemy.has_silverkey = group.silver_key_holder and member_id.ends_with("/0")
 	else:
 		# Summons contribute to the encounter, but are not an infinite XP source.
 		enemy.experience_reward = 0
-		enemy.loot_chance = 0
 	enemy.encounter_owner = self
 	enemy.encounter_member_id = member_id
 	enemy.collision_layer = 4
@@ -137,7 +131,6 @@ func _spawn_member(type_id: String, member_id: String, desired: Vector2, group: 
 	enemies[member_id] = enemy
 	add_child(enemy)
 	enemy.encounter_returning = state == State.LEASHING
-	changed.emit(self)
 
 func _on_member_died(enemy: CharacterBase) -> void:
 	var id: String = enemy.encounter_member_id
@@ -145,9 +138,14 @@ func _on_member_died(enemy: CharacterBase) -> void:
 		return
 	enemies.erase(id)
 	record.dead_members[id] = true
-	enemy_killed.emit(self)
-	changed.emit(self)
-	call_deferred("_check_completion")
+	# Full resets revive members, but their experience is earned only once per run.
+	var xp: int = enemy.experience_reward
+	if xp > 0 and not record.rewarded_members.has(id):
+		record.rewarded_members[id] = true
+		enemy_killed.emit(xp)
+	else:
+		enemy_killed.emit(0)
+	_check_completion()
 
 func request_reinforcements(source: EnemyCharacter, types: Array[String], tag: String) -> void:
 	if not enabled or state == State.CLEARED or state == State.RESETTING:
@@ -213,13 +211,9 @@ func reset_encounter() -> void:
 	outside_time = 0
 	_set_state(State.DORMANT)
 
-func claim_member_reward(member_id: String) -> bool:
-	return world.world_state.claim_member_reward(encounter_id, member_id)
-
 func _set_state(value: State) -> void:
 	state = value
 	queue_redraw()
-	changed.emit(self)
 
 func _draw() -> void:
 	var color := Color("e5ae57")

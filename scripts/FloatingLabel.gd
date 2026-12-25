@@ -16,13 +16,11 @@ var duration: float = 1.5  # 持续时间
 var world_position: Vector2 = Vector2.ZERO  # 世界坐标位置
 
 func _ready() -> void:
-	print("🏷️ FloatingLabel _ready - 文本: ", text, " 类型: ", label_type, " 世界位置: ", world_position)
-	
 	# 设置标签样式
 	add_theme_font_size_override("font_size", 14)  # 较小的字体
 	horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	z_index = 100  # 确保在最上层
+	z_index = -1  # 同一 CanvasLayer 内，战斗飘字位于 HUD 和菜单下方
 	
 	# 设置自动尺寸
 	size = Vector2.ZERO
@@ -46,7 +44,6 @@ func _ready() -> void:
 	# 等一帧确保添加到场景树后再更新位置
 	await get_tree().process_frame
 	update_screen_position()
-	print("  📍 初始屏幕位置: ", position)
 	
 	# 开始动画
 	start_animation()

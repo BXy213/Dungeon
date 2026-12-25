@@ -27,8 +27,7 @@ enum SkillCastType {
 @export var cast_type: SkillCastType = SkillCastType.TARGET_GROUND
 
 ## 技能状态
-var is_on_cooldown: bool = false
-var cooldown_timer: Timer
+var cooldown_timer: SceneTreeTimer
 
 # 引用
 var player: Node = null
@@ -37,29 +36,19 @@ var skill_manager: Node = null
 func _init(p_player: Node = null, p_skill_manager: Node = null):
 	player = p_player
 	skill_manager = p_skill_manager
-	setup_cooldown_timer()
-
-func setup_cooldown_timer():
-	"""设置冷却计时器"""
-	cooldown_timer = Timer.new()
-	cooldown_timer.one_shot = true
-	cooldown_timer.timeout.connect(_on_cooldown_finished)
-
-func _on_cooldown_finished():
-	"""冷却完成回调"""
-	is_on_cooldown = false
-	DebugLog.debug([skill_name, " 冷却完成!"], DebugLog.CATEGORY_SKILL)
 
 ## ========== 核心接口 ==========
 ## 子类必须重写这些方法
 
 func can_cast() -> bool:
 	"""检查是否可以释放技能"""
-	if is_on_cooldown:
+	if not is_instance_valid(player) or not player.can_cast_skill():
+		return false
+	if get_cooldown_remaining() > 0.0:
 		DebugLog.debug([skill_name, " 冷却中!"], DebugLog.CATEGORY_SKILL)
 		return false
 	
-	if player and player.mana < mana_cost:
+	if player.mana < mana_cost:
 		DebugLog.info(["魔法值不足! ", skill_name, " 需要 ", mana_cost, " 点魔法"], DebugLog.CATEGORY_SKILL)
 		return false
 	
@@ -81,11 +70,10 @@ func cast_skill(target_position: Vector2 = Vector2.ZERO, target_node: Node = nul
 		return false
 	
 	# 消耗魔法
-	if player:
-		player.use_mana(mana_cost)
+	player.use_mana(mana_cost)
 	
-	# 开始冷却
-	start_cooldown()
+	if cooldown > 0:
+		cooldown_timer = player.get_tree().create_timer(cooldown, false)
 	
 	# 子类实现具体效果
 	execute_skill_effect(target_position, target_node)
@@ -119,22 +107,8 @@ func get_cast_type_string() -> String:
 		_:
 			return "ground"
 
-func start_cooldown() -> void:
-	"""开始冷却"""
-	if cooldown > 0:
-		is_on_cooldown = true
-		cooldown_timer.wait_time = cooldown
-		
-		# 将计时器添加到场景树（如果还没有父节点的话）
-		if player and not cooldown_timer.get_parent():
-			player.add_child(cooldown_timer)
-		cooldown_timer.start()
-
 func get_cooldown_remaining() -> float:
-	"""获取剩余冷却时间"""
-	if is_on_cooldown and cooldown_timer:
-		return cooldown_timer.time_left
-	return 0.0
+	return maxf(0.0, cooldown_timer.time_left) if cooldown_timer else 0.0
 
 ## ========== 工具方法 ==========
 
@@ -181,29 +155,19 @@ func create_skill_effect(effect_type: String, position: Vector2) -> Node:
 	return effect
 
 func find_enemies_in_area(center: Vector2, radius: float) -> Array:
-	"""查找区域内的敌人"""
-	var enemies = player.get_tree().get_nodes_in_group(Constants.GROUP_ENEMIES)
-	var targets = []
-	
-	for enemy in enemies:
-		if enemy.visible and enemy.get_parent().get_parent().visible:
-			var distance = center.distance_to(enemy.global_position)
-			if distance <= radius:
-				targets.append(enemy)
-	
+	var targets := []
+	for enemy in player.get_tree().get_nodes_in_group(Constants.GROUP_ENEMIES):
+		if enemy.is_targetable() and center.distance_to(enemy.global_position) <= radius:
+			targets.append(enemy)
 	return targets
 
-func find_closest_enemy(position: Vector2, max_distance: float = 50.0) -> Node:
-	"""查找最近的敌人"""
-	var enemies = player.get_tree().get_nodes_in_group(Constants.GROUP_ENEMIES)
-	var closest_enemy = null
-	var closest_distance = max_distance
-	
-	for enemy in enemies:
-		if enemy.visible and enemy.get_parent().get_parent().visible:
-			var distance = position.distance_to(enemy.global_position)
-			if distance < closest_distance:
-				closest_distance = distance
-				closest_enemy = enemy
-	
+func find_closest_enemy(position: Vector2, max_distance: float = 50.0, exclude: Array = []) -> Node:
+	var closest_enemy: Node
+	for enemy in player.get_tree().get_nodes_in_group(Constants.GROUP_ENEMIES):
+		if enemy in exclude or not enemy.is_targetable():
+			continue
+		var distance := position.distance_to(enemy.global_position)
+		if distance < max_distance:
+			max_distance = distance
+			closest_enemy = enemy
 	return closest_enemy

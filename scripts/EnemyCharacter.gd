@@ -8,8 +8,6 @@ const Constants = preload("res://scripts/core/GameConstants.gd")
 ## ========== 敌人通用属性 ==========
 
 @export var experience_reward: int = 10
-@export var loot_chance: float = 0.1
-@export var has_silverkey: bool = false  # 是否携带银钥匙
 
 var encounter_owner: Node
 var encounter_member_id: String = ""
@@ -17,23 +15,11 @@ var home_position: Vector2
 var encounter_returning := false
 var world_path := PackedVector2Array()
 var path_refresh := 0.0
-var rewards_emitted := false
 
-# AI逻辑已直接集成到敌人子类中
-
-# 敌人血条UI组件（通过代码创建，不使用@onready）
 var health_bar: Control = null
 var health_fill: ColorRect = null
 
-## ========== 敌人信号 ==========
-
-signal enemy_defeated(enemy: EnemyCharacter, exp_reward: int)
-
-## ========== 敌人基类初始化 ==========
-
 func _init():
-	pass
-	
 	# 设置敌人基础属性（子类可重写）
 	character_type = CharacterType.ENEMY
 	character_name = "敌人"
@@ -54,8 +40,6 @@ func post_ready_setup() -> void:
 	# 设置敌人组
 	add_to_group(Constants.GROUP_ENEMIES)
 	
-	# AI逻辑已直接集成到子类中，无需单独的AI控制器
-	
 	# 设置视觉效果（由子类实现）
 	setup_visuals()
 	
@@ -65,10 +49,6 @@ func post_ready_setup() -> void:
 	DebugLog.debug(["👹 敌人基类初始化完成: ", character_name], DebugLog.CATEGORY_AI)
 
 ## ========== 抽象方法（子类必须实现） ==========
-
-func setup_ai_controller() -> void:
-	"""AI控制器已废弃，逻辑直接集成到敌人子类中"""
-	pass
 
 func setup_visuals() -> void:
 	"""设置敌人视觉效果（子类实现）"""
@@ -94,6 +74,9 @@ func _physics_process(_delta: float) -> void:
 				if encounter_owner.state == encounter_owner.State.ACTIVE:
 					encounter_returning = false
 					modulate = Color.WHITE
+
+func is_targetable() -> bool:
+	return not is_dead and not encounter_returning and can_process() and is_visible_in_tree()
 
 func can_process_enemy_ai() -> bool:
 	return not is_dead and not is_stunned and not encounter_returning and process_mode != Node.PROCESS_MODE_DISABLED
@@ -291,7 +274,7 @@ func create_warning_indicator() -> void:
 
 func take_damage(amount: int, source: Node = null) -> void:
 	"""敌人受伤"""
-	if encounter_returning:
+	if is_dead or encounter_returning:
 		return
 	# 记录玩家造成的伤害
 	if source:
@@ -306,9 +289,6 @@ func take_damage(amount: int, source: Node = null) -> void:
 			if source:
 				source_name = source.name
 			DebugLog.debug(["伤害来源不是玩家: ", source_name], DebugLog.CATEGORY_COMBAT)
-	
-	if is_dead:
-		return
 	
 	# 计算实际伤害（考虑防御）
 	var actual_damage = max(1, amount - current_defense)
@@ -336,8 +316,6 @@ func take_damage(amount: int, source: Node = null) -> void:
 	
 	# 显示浮动伤害数字（通用效果）
 	show_floating_damage(actual_damage)
-	
-	# AI逻辑已集成到子类中，无需单独通知
 	
 	# 检查死亡
 	if health <= 0:
@@ -428,78 +406,11 @@ func update_health_bar() -> void:
 ## ========== 敌人死亡系统 ==========
 
 func die() -> void:
-	"""敌人死亡"""
 	if is_dead:
 		return
 	super.die()
-	
-	# 播放死亡动画
-	play_death_animation()
-	
-	# 掉落经验和物品
-	drop_rewards()
-	
-	# 发出敌人击败信号
-	enemy_defeated.emit(self, experience_reward)
-
-func play_death_animation() -> void:
-	"""播放死亡动画"""
-	super.play_death_effect()
-	
-	# 等待动画完成后销毁
-	await get_tree().create_timer(1.0).timeout
+	await get_tree().create_timer(1.0, false).timeout
 	queue_free()
-
-func drop_rewards() -> void:
-	"""掉落奖励"""
-	if rewards_emitted:
-		return
-	rewards_emitted = true
-	if is_instance_valid(encounter_owner) and not encounter_owner.claim_member_reward(encounter_member_id):
-		return
-	# 给玩家经验值
-	var player = get_tree().get_first_node_in_group(Constants.GROUP_PLAYERS)
-	if player:
-		player.gain_experience(experience_reward)
-	
-	# 掉落银钥匙
-	if has_silverkey:
-		drop_silver_key()
-	
-	# 随机掉落物品
-	if randf() < loot_chance:
-		drop_loot()
-
-func drop_loot() -> void:
-	"""掉落物品（待实现）"""
-	DebugLog.info(["💎 ", character_name, " 掉落了物品!"], DebugLog.CATEGORY_COMBAT)
-	# TODO: 实现物品掉落系统
-
-func drop_silver_key() -> void:
-	"""掉落银钥匙"""
-	DebugLog.info(["🔑 ", character_name, " 掉落银钥匙！位置: ", global_position], DebugLog.CATEGORY_COMBAT)
-	
-	# ⚠️ 使用 call_deferred 延迟添加，避免在物理查询期间修改物理状态
-	var drop_position = global_position
-	call_deferred("_deferred_drop_silver_key", drop_position)
-
-func _deferred_drop_silver_key(drop_position: Vector2) -> void:
-	"""延迟掉落银钥匙（在下一帧执行）"""
-	# 加载银钥匙场景
-	var SilverKeyScene = preload("res://Scenes/SilverKey.tscn")
-	var silver_key = SilverKeyScene.instantiate()
-	
-	# 设置银钥匙位置
-	silver_key.global_position = drop_position
-	
-	# 将银钥匙添加到场景树
-	var game_scene = get_tree().current_scene
-	if game_scene:
-		game_scene.add_child(silver_key)
-		DebugLog.debug(["银钥匙已添加到场景"], DebugLog.CATEGORY_COMBAT)
-	else:
-		DebugLog.warning(["无法找到游戏场景，银钥匙添加失败"], DebugLog.CATEGORY_COMBAT)
-
 
 func cast_enemy_skill(skill_name: String, _target: Node = null) -> void:
 	"""敌人释放技能（基础实现，子类可重写）"""

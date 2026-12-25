@@ -20,7 +20,7 @@ func _init(p_player: Node = null, p_skill_manager: Node = null):
 	max_range = 600.0
 	skill_radius = prison_radius
 	skill_color = Color(0.5, 0.0, 0.8)  # 深紫色
-	description = "延迟0.8秒后眩晕区域内所有敌人2.5秒"
+	description = "延迟%.1f秒后眩晕区域内所有敌人%.1f秒" % [delay, stun_duration]
 	cast_type = SkillCastType.TARGET_AREA
 
 func execute_skill_effect(target_position: Vector2, _target_node: Node) -> void:
@@ -41,7 +41,9 @@ func execute_skill_effect(target_position: Vector2, _target_node: Node) -> void:
 	print("  🌌 虚空牢笼预警中... ", delay, " 秒后触发")
 	
 	# 延迟触发
-	await player.get_tree().create_timer(delay).timeout
+	await player.get_tree().create_timer(delay, false).timeout
+	if not is_instance_valid(player):
+		return
 	
 	# 计算技能伤害
 	var player_attack = get_player_attack()

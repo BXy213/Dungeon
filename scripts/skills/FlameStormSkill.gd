@@ -52,7 +52,7 @@ func execute_skill_effect(target_position: Vector2, _target_node: Node) -> void:
 	storm_timer.start()
 	
 	# 设置持续时间后自动停止
-	await player.get_tree().create_timer(storm_duration).timeout
+	await player.get_tree().create_timer(storm_duration, false).timeout
 	_cleanup_storm()
 	
 	print("  🔥 烈焰风暴结束")

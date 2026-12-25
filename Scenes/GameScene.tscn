@@ -67,22 +67,13 @@ custom_minimum_size = Vector2(320, 100)
 layout_mode = 2
 size_flags_horizontal = 0
 
-[node name="HealthBar" type="Control" parent="UI/UIManager/BottomPanel/StatusPanel"]
+[node name="HealthBar" type="ColorRect" parent="UI/UIManager/BottomPanel/StatusPanel"]
 layout_mode = 1
-anchors_preset = 0
 offset_left = 10.0
-offset_top = 5.0
+offset_top = 6.0
 offset_right = 160.0
-offset_bottom = 15.0
-
-[node name="HealthBG" type="ColorRect" parent="UI/UIManager/BottomPanel/StatusPanel/HealthBar"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-color = Color(0.2, 0.2, 0.2, 1)
+offset_bottom = 26.0
+color = Color(0.1, 0.14, 0.15, 1)
 
 [node name="HealthFill" type="ColorRect" parent="UI/UIManager/BottomPanel/StatusPanel/HealthBar"]
 layout_mode = 1
@@ -91,41 +82,26 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0, 1, 0, 1)
+color = Color(0.08, 0.43, 0.26, 1)
 
 [node name="HealthLabel" type="Label" parent="UI/UIManager/BottomPanel/StatusPanel/HealthBar"]
-layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -25.0
-offset_top = -8.0
-offset_right = 25.0
-offset_bottom = 8.0
-grow_horizontal = 2
-grow_vertical = 2
-text = "100/100"
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="ManaBar" type="Control" parent="UI/UIManager/BottomPanel/StatusPanel"]
-layout_mode = 1
-anchors_preset = 0
-offset_left = 10.0
-offset_top = 17.0
-offset_right = 160.0
-offset_bottom = 27.0
-
-[node name="ManaBG" type="ColorRect" parent="UI/UIManager/BottomPanel/StatusPanel/ManaBar"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.1, 0.1, 0.3, 1)
+theme_override_font_sizes/font_size = 13
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="ManaBar" type="ColorRect" parent="UI/UIManager/BottomPanel/StatusPanel"]
+layout_mode = 1
+offset_left = 10.0
+offset_top = 29.0
+offset_right = 160.0
+offset_bottom = 49.0
+color = Color(0.1, 0.14, 0.15, 1)
 
 [node name="ManaFill" type="ColorRect" parent="UI/UIManager/BottomPanel/StatusPanel/ManaBar"]
 layout_mode = 1
@@ -134,41 +110,26 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0, 0.5, 1, 1)
+color = Color(0.1, 0.35, 0.66, 1)
 
 [node name="ManaLabel" type="Label" parent="UI/UIManager/BottomPanel/StatusPanel/ManaBar"]
-layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -25.0
-offset_top = -8.0
-offset_right = 25.0
-offset_bottom = 8.0
-grow_horizontal = 2
-grow_vertical = 2
-text = "100/100"
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="ExpBar" type="Control" parent="UI/UIManager/BottomPanel/StatusPanel"]
-layout_mode = 1
-anchors_preset = 0
-offset_left = 10.0
-offset_top = 29.0
-offset_right = 160.0
-offset_bottom = 39.0
-
-[node name="ExpBG" type="ColorRect" parent="UI/UIManager/BottomPanel/StatusPanel/ExpBar"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.1, 0.2, 0.1, 1)
+theme_override_font_sizes/font_size = 13
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="ExpBar" type="ColorRect" parent="UI/UIManager/BottomPanel/StatusPanel"]
+layout_mode = 1
+offset_left = 10.0
+offset_top = 52.0
+offset_right = 160.0
+offset_bottom = 72.0
+color = Color(0.1, 0.14, 0.15, 1)
 
 [node name="ExpFill" type="ColorRect" parent="UI/UIManager/BottomPanel/StatusPanel/ExpBar"]
 layout_mode = 1
@@ -177,34 +138,25 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.4, 1, 0.4, 1)
+color = Color(0.54, 0.37, 0.12, 1)
 
 [node name="ExpLabel" type="Label" parent="UI/UIManager/BottomPanel/StatusPanel/ExpBar"]
 layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -35.0
-offset_top = -8.0
-offset_right = 35.0
-offset_bottom = 8.0
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-text = "0 / 400"
+theme_override_font_sizes/font_size = 13
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="PlayerInfo" type="VBoxContainer" parent="UI/UIManager/BottomPanel/StatusPanel"]
+[node name="LevelLabel" type="Label" parent="UI/UIManager/BottomPanel/StatusPanel"]
 layout_mode = 1
 offset_left = 10.0
-offset_top = 42.0
+offset_top = 74.0
 offset_right = 160.0
-offset_bottom = 62.0
-
-[node name="LevelLabel" type="Label" parent="UI/UIManager/BottomPanel/StatusPanel/PlayerInfo"]
-layout_mode = 2
+offset_bottom = 96.0
 theme_override_colors/font_color = Color(1, 1, 0.6, 1)
 theme_override_font_sizes/font_size = 16
 text = "等级 1"
@@ -267,7 +219,6 @@ offset_right = 25.0
 offset_bottom = 8.0
 grow_horizontal = 2
 grow_vertical = 2
-text = "1. 火球术"
 horizontal_alignment = 1
 vertical_alignment = 1
 
@@ -294,7 +245,6 @@ offset_top = 5.0
 offset_right = -5.0
 offset_bottom = 18.0
 grow_horizontal = 0
-text = "15MP"
 horizontal_alignment = 2
 
 [node name="Skill2" type="Button" parent="UI/UIManager/BottomPanel/SkillBar"]
@@ -326,7 +276,6 @@ offset_right = 25.0
 offset_bottom = 8.0
 grow_horizontal = 2
 grow_vertical = 2
-text = "2. 冰锥术"
 horizontal_alignment = 1
 vertical_alignment = 1
 
@@ -353,7 +302,6 @@ offset_top = 5.0
 offset_right = -5.0
 offset_bottom = 18.0
 grow_horizontal = 0
-text = "20MP"
 horizontal_alignment = 2
 
 [node name="Skill3" type="Button" parent="UI/UIManager/BottomPanel/SkillBar"]
@@ -385,7 +333,6 @@ offset_right = 25.0
 offset_bottom = 8.0
 grow_horizontal = 2
 grow_vertical = 2
-text = "3. 闪电链"
 horizontal_alignment = 1
 vertical_alignment = 1
 
@@ -412,7 +359,6 @@ offset_top = 5.0
 offset_right = -5.0
 offset_bottom = 18.0
 grow_horizontal = 0
-text = "30MP"
 horizontal_alignment = 2
 
 [node name="Skill4" type="Button" parent="UI/UIManager/BottomPanel/SkillBar"]
@@ -444,7 +390,6 @@ offset_right = 25.0
 offset_bottom = 8.0
 grow_horizontal = 2
 grow_vertical = 2
-text = "4. 治疗术"
 horizontal_alignment = 1
 vertical_alignment = 1
 
@@ -471,107 +416,83 @@ offset_top = 5.0
 offset_right = -5.0
 offset_bottom = 18.0
 grow_horizontal = 0
-text = "25MP"
 horizontal_alignment = 2
 
-[node name="DeathPanel" type="Control" parent="UI"]
+[node name="PauseButton" type="Button" parent="UI/UIManager"]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -60.0
+offset_top = 10.0
+offset_right = -10.0
+offset_bottom = 60.0
+text = "暂停"
+
+[node name="RunPanel" type="ColorRect" parent="UI"]
 process_mode = 2
 visible = false
-layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+color = Color(0.01, 0.02, 0.03, 0.65)
 
-[node name="Background" type="ColorRect" parent="UI/DeathPanel"]
+[node name="Center" type="CenterContainer" parent="UI/RunPanel"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0, 0, 0, 0.7)
 
-[node name="Panel" type="Panel" parent="UI/DeathPanel"]
-layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -200.0
-offset_top = -150.0
-offset_right = 200.0
-offset_bottom = 150.0
-grow_horizontal = 2
-grow_vertical = 2
-
-[node name="VBoxContainer" type="VBoxContainer" parent="UI/DeathPanel/Panel"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = 20.0
-offset_top = 20.0
-offset_right = -20.0
-offset_bottom = -20.0
-grow_horizontal = 2
-grow_vertical = 2
-
-[node name="DeathTitle" type="Label" parent="UI/DeathPanel/Panel/VBoxContainer"]
+[node name="Panel" type="PanelContainer" parent="UI/RunPanel/Center"]
 layout_mode = 2
-text = "游戏暂停"
+
+[node name="Content" type="VBoxContainer" parent="UI/RunPanel/Center/Panel"]
+custom_minimum_size = Vector2(460, 0)
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Title" type="Label" parent="UI/RunPanel/Center/Panel/Content"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.84, 0.52, 1)
+theme_override_font_sizes/font_size = 26
 horizontal_alignment = 1
-vertical_alignment = 1
 
-[node name="DeathMessage" type="Label" parent="UI/DeathPanel/Panel/VBoxContainer"]
+[node name="Message" type="Label" parent="UI/RunPanel/Center/Panel/Content"]
 layout_mode = 2
-text = "选择下一步操作"
 horizontal_alignment = 1
-vertical_alignment = 1
 
-[node name="HSeparator" type="HSeparator" parent="UI/DeathPanel/Panel/VBoxContainer"]
+[node name="Choices" type="VBoxContainer" parent="UI/RunPanel/Center/Panel/Content"]
 layout_mode = 2
+theme_override_constants/separation = 10
 
-[node name="ButtonContainer" type="HBoxContainer" parent="UI/DeathPanel/Panel/VBoxContainer"]
+[node name="Actions" type="HBoxContainer" parent="UI/RunPanel/Center/Panel/Content"]
 layout_mode = 2
+theme_override_constants/separation = 12
 alignment = 1
 
-[node name="ContinueButton" type="Button" parent="UI/DeathPanel/Panel/VBoxContainer/ButtonContainer"]
+[node name="Continue" type="Button" parent="UI/RunPanel/Center/Panel/Content/Actions"]
+custom_minimum_size = Vector2(132, 44)
 layout_mode = 2
-text = "▶️ 继续游戏"
+text = "继续游戏"
 
-[node name="RestartButton" type="Button" parent="UI/DeathPanel/Panel/VBoxContainer/ButtonContainer"]
+[node name="Restart" type="Button" parent="UI/RunPanel/Center/Panel/Content/Actions"]
+custom_minimum_size = Vector2(132, 44)
 layout_mode = 2
-text = "🔄 重新开始"
+text = "重新开始"
 
-[node name="QuitButton" type="Button" parent="UI/DeathPanel/Panel/VBoxContainer/ButtonContainer"]
+[node name="Menu" type="Button" parent="UI/RunPanel/Center/Panel/Content/Actions"]
+custom_minimum_size = Vector2(132, 44)
 layout_mode = 2
-text = "🏠 返回主菜单"
-
-[node name="HSeparator2" type="HSeparator" parent="UI/DeathPanel/Panel/VBoxContainer"]
-layout_mode = 2
-
-[node name="InstructionTitle" type="Label" parent="UI/DeathPanel/Panel/VBoxContainer"]
-layout_mode = 2
-text = "操作说明:"
-horizontal_alignment = 1
-
-[node name="InstructionText" type="Label" parent="UI/DeathPanel/Panel/VBoxContainer"]
-layout_mode = 2
-text = "WASD移动探索地图
-1234选择技能+左键释放
-右键普攻攻击敌人
-ESC取消技能选择"
-horizontal_alignment = 1
-vertical_alignment = 1
-autowrap_mode = 2
+text = "返回主菜单"
 
 [node name="GameManager" type="Node" parent="."]
 script = ExtResource("5_game_manager")
-enable_verbose_logs = false
 
-[connection signal="pressed" from="UI/DeathPanel/Panel/VBoxContainer/ButtonContainer/ContinueButton" to="GameManager" method="continue_game"]
-[connection signal="pressed" from="UI/DeathPanel/Panel/VBoxContainer/ButtonContainer/RestartButton" to="GameManager" method="restart_game"]
-[connection signal="pressed" from="UI/DeathPanel/Panel/VBoxContainer/ButtonContainer/QuitButton" to="GameManager" method="return_to_main_menu"]
+[connection signal="pressed" from="UI/UIManager/PauseButton" to="GameManager" method="pause_game"]
+[connection signal="pressed" from="UI/RunPanel/Center/Panel/Content/Actions/Continue" to="GameManager" method="continue_game"]
+[connection signal="pressed" from="UI/RunPanel/Center/Panel/Content/Actions/Restart" to="GameManager" method="restart_game"]
+[connection signal="pressed" from="UI/RunPanel/Center/Panel/Content/Actions/Menu" to="GameManager" method="return_to_main_menu"]

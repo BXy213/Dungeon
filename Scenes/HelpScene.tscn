@@ -70,8 +70,8 @@ text = "🎯 游戏目标"
 layout_mode = 2
 theme_override_colors/font_color = Color(0.9, 0.9, 1, 1)
 theme_override_font_sizes/font_size = 16
-text = "• 击败王庭的敌人，取得金钥匙！
-• 探索营地，收集银钥匙，打开宝箱，获得技能；可以撤退或绕路挑战其他地点。"
+text = "• 击杀敌人和清理营地获得经验，升级时可选择新技能。
+• 自由探索、撤退或绕路，消灭王庭的全部敌人和增援即可获胜。"
 autowrap_mode = 3
 
 [node name="Spacer1" type="Control" parent="ScrollContainer/VBoxContainer"]
@@ -89,7 +89,7 @@ theme_override_colors/font_color = Color(0.9, 0.9, 1, 1)
 theme_override_font_sizes/font_size = 16
 text = "• WASD - 移动角色探索地图
 • 鼠标右键 - 释放普攻
-• ESC - 打开/关闭暂停菜单
+• ESC - 取消瞄准、关闭技能调配或暂停游戏
 • B键 - 打开/关闭技能调配界面"
 autowrap_mode = 3
 

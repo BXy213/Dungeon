@@ -4,13 +4,11 @@ const Layout = preload("res://scripts/world/WorldLayout.gd")
 var world: Node
 var title: Label
 var status: Label
-var elapsed := 0.0
 const MAP_RECT := Rect2(20, 46, 210, 168)
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	world = get_tree().current_scene.get_node("WorldManager")
 	var map_title := Label.new()
 	map_title.position = Vector2(20, 20)
 	map_title.text = "边境遗迹"
@@ -30,11 +28,9 @@ func _ready() -> void:
 	status.position = Vector2(size.x - 365, 110)
 	status.size = Vector2(340, 28)
 
-func _process(delta: float) -> void:
-	elapsed += delta
-	if elapsed < 0.1 or not is_instance_valid(world) or not world.initialized:
+func refresh() -> void:
+	if not is_instance_valid(world) or not world.initialized:
 		return
-	elapsed = 0
 	var point: EncounterPoint = world.nearest_encounter()
 	if point:
 		title.text = "%s  /  威胁 %d" % [point.config.display_name, point.config.threat_level]

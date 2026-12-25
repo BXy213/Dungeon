@@ -60,7 +60,6 @@ var is_dead: bool = false
 ## ========== 系统组件 ==========
 
 var buff_system: Node  # BuffSystem type will be available at runtime
-var skill_manager: Node = null
 
 # UI组件 - 假设存在，如果没有会在运行时安全检查
 @onready var sprite: Node = get_node_or_null("Sprite2D")
@@ -311,23 +310,6 @@ func start_attack_cooldown() -> void:
 func can_cast_skill() -> bool:
 	"""检查是否可以释放技能"""
 	return not is_silenced and not is_stunned and not is_dead
-
-func cast_skill(skill_id: String, target_position: Vector2 = Vector2.ZERO, target: Node = null) -> bool:
-	"""释放技能（需要skill_manager支持）"""
-	if not can_cast_skill():
-		print("🚫 ", character_name, " 无法释放技能")
-		return false
-	
-	if not skill_manager:
-		print("❌ ", character_name, " 没有技能管理器")
-		return false
-	
-	# 子类实现具体技能释放逻辑
-	return execute_skill_cast(skill_id, target_position, target)
-
-func execute_skill_cast(_skill_id: String, _target_position: Vector2, _target: Node) -> bool:
-	"""执行技能释放（子类重写）"""
-	return false
 
 ## ========== 状态管理 ==========
 

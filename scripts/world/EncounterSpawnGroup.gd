@@ -12,5 +12,3 @@ extends Resource
 @export_range(0, 400, 10) var spawn_radius: float = 120.0
 @export_range(0.1, 10.0, 0.1) var health_multiplier: float = 1.0
 @export_range(0.1, 10.0, 0.1) var damage_multiplier: float = 1.0
-## Only the first member carries a key, even when count is greater than one.
-@export var silver_key_holder: bool = false

@@ -152,58 +152,14 @@ func _detonate() -> void:
 	if is_dead:
 		return
 	
-	print("💣 自爆兵引爆! 位置: ", global_position)
-	
-	# 标记为已死亡，防止二次引爆
 	is_dead = true
-	
-	# ⚠️ 使用 call_deferred 延迟创建爆炸效果
-	var explosion_position = global_position
-	var damage_to_deal = int(current_attack_damage * explosion_damage_multiplier)
-	call_deferred("_deferred_create_explosion_effect", explosion_position, damage_to_deal)
-	
-	# 对范围内所有目标造成伤害
-	var targets_in_range = _find_targets_in_explosion()
-	var explosion_damage = int(current_attack_damage * explosion_damage_multiplier)
-	
-	for target in targets_in_range:
-		if target.has_method("take_damage"):
-			target.take_damage(explosion_damage, self)
-			print("  💥 爆炸伤害: ", target.name, " 受到 ", explosion_damage, " 点伤害")
-	
-	# ✅ 调用父类die()来正确处理死亡逻辑（发出信号、掉落经验等）
-	# 但跳过动画，直接销毁
-	character_died.emit(self)
-	
-	# 掉落经验和物品
-	drop_rewards()
-	
-	# 发出敌人击败信号
-	enemy_defeated.emit(self, experience_reward)
-	
-	# 立即销毁（不播放死亡动画）
-	queue_free()
-
-func _find_targets_in_explosion() -> Array:
-	"""查找爆炸范围内的目标"""
-	var targets = []
-	
-	# 检查玩家
+	var damage := int(current_attack_damage * explosion_damage_multiplier)
+	_deferred_create_explosion_effect.call_deferred(global_position, damage)
 	var player = get_tree().get_first_node_in_group(Constants.GROUP_PLAYERS)
-	if player and not player.is_dead:
-		var distance = global_position.distance_to(player.global_position)
-		if distance <= explosion_radius:
-			targets.append(player)
-	
-	# 可以选择是否伤害其他敌人（目前不伤害队友）
-	# var enemies = get_tree().get_nodes_in_group(Constants.GROUP_ENEMIES)
-	# for enemy in enemies:
-	#     if enemy != self and not enemy.is_dead:
-	#         var distance = global_position.distance_to(enemy.global_position)
-	#         if distance <= explosion_radius:
-	#             targets.append(enemy)
-	
-	return targets
+	if player and not player.is_dead and global_position.distance_to(player.global_position) <= explosion_radius:
+		player.take_damage(damage, self)
+	character_died.emit(self)
+	queue_free()
 
 func _deferred_create_explosion_effect(explosion_position: Vector2, damage_to_deal: int) -> void:
 	"""延迟创建爆炸效果（在下一帧执行）"""
@@ -222,19 +178,7 @@ func _deferred_create_explosion_effect(explosion_position: Vector2, damage_to_de
 	explosion.initialize()
 
 func die() -> void:
-	"""死亡时引爆"""
-	if is_dead:
-		return
-	
-	print("💣 自爆兵被击杀，触发爆炸!")
 	_detonate()
-	# ✅ _detonate()已经处理了所有死亡逻辑（包括信号发送、掉落等）
-
-## ========== 攻击和追击行为 ==========
-
-func execute_attack_behavior() -> void:
-	"""自爆兵不使用普通攻击"""
-	pass
 
 func execute_chase_behavior() -> void:
 	"""快速冲向目标"""

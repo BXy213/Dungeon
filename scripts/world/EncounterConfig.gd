@@ -13,7 +13,6 @@ enum ResetPolicy { PARTIAL_PERSIST, FULL_RESET, NO_RESET }
 @export_range(100, 3000, 10) var reset_radius: float = 1000.0
 @export_range(0, 10, 0.5) var reset_delay: float = 2.0
 @export var reset_policy: ResetPolicy = ResetPolicy.PARTIAL_PERSIST
-@export var reward_chest: bool = true
 @export_range(0, 1000, 10) var clear_experience: int = 40
 @export var is_final_objective: bool = false
 

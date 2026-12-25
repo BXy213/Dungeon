@@ -57,7 +57,7 @@ func execute_skill_effect(target_position: Vector2, _target_node: Node) -> void:
 		
 		# 如果还有弹跳次数，查找下一个目标
 		if i < bounce_count:
-			var next_target = find_next_bounce_target(current_target.global_position, hit_targets)
+			var next_target = find_closest_enemy(current_target.global_position, bounce_range, hit_targets)
 			if next_target:
 				current_target = next_target
 				hit_targets.append(next_target)
@@ -69,24 +69,6 @@ func execute_skill_effect(target_position: Vector2, _target_node: Node) -> void:
 			break
 	
 	print("  ⚡ 闪电链完成! 共命中 ", hit_targets.size(), " 个目标")
-
-func find_next_bounce_target(from_position: Vector2, exclude_targets: Array) -> Node:
-	"""查找下一个弹跳目标（排除已命中的）"""
-	var enemies = player.get_tree().get_nodes_in_group(Constants.GROUP_ENEMIES)
-	var closest_enemy = null
-	var closest_distance = bounce_range
-	
-	for enemy in enemies:
-		if enemy in exclude_targets:
-			continue  # 跳过已命中的
-		
-		if enemy.visible and enemy.get_parent() and enemy.get_parent().get_parent().visible:
-			var distance = from_position.distance_to(enemy.global_position)
-			if distance < closest_distance:
-				closest_distance = distance
-				closest_enemy = enemy
-	
-	return closest_enemy
 
 func get_skill_indicator_info() -> Dictionary:
 	var info = super.get_skill_indicator_info()

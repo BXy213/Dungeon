@@ -12,7 +12,6 @@ spawn_offset = Vector2(0, 0)
 spawn_radius = 0.0
 health_multiplier = 1.4
 damage_multiplier = 1.1
-silver_key_holder = false
 
 [resource]
 script = ExtResource("1")
@@ -20,7 +19,6 @@ display_name = "Crown Court"
 threat_level = 6
 spawn_groups = Array[ExtResource("2")]([SubResource("Group_0")])
 reset_policy = 1
-reward_chest = false
 clear_experience = 300
 is_final_objective = true
 

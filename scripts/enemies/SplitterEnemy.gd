@@ -184,33 +184,15 @@ func _find_target():
 ## ========== 分裂逻辑 ==========
 
 func die() -> void:
-	"""死亡时分裂（除非是小型体）"""
 	if is_dead:
 		return
-	
-	var type_name = "小分裂体" if is_mini_split else "分裂体"
-	print("💀 ", type_name, " 开始死亡流程")
-	
-	# 只有普通分裂体会分裂，小型体不会
-	if not is_mini_split:
-		print("🔀 分裂体死亡，正在分裂成 ", split_count, " 个小型体!")
-		# ✅ 标记为已死亡，防止重复执行
-		is_dead = true
-		# ✅ 启动分裂流程（小分裂体生成完成后才会调用父类die()）
-		_spawn_mini_splits()
-	else:
-		print("🔀 小分裂体死亡，不会分裂")
-		# ✅ 小分裂体直接调用父类die()
-		super.die()
-		print("  ✅ ", type_name, " 死亡流程完成")
-
-func _spawn_mini_splits() -> void:
-	if is_instance_valid(encounter_owner):
+	# Reserve children before emitting character_died so the camp stays active.
+	if not is_mini_split and is_instance_valid(encounter_owner):
 		var types: Array[String] = []
 		for index in range(split_count):
 			types.append("mini_splitter")
 		encounter_owner.request_reinforcements(self, types, "split")
-	_finalize_parent_death()
+	super.die()
 
 func execute_attack_behavior() -> void:
 	"""执行攻击行为"""
@@ -243,43 +225,6 @@ func set_projectile_appearance(projectile: Node) -> void:
 	
 	# 设置弹道速度
 	projectile.speed = 300
-
-func _finalize_parent_death() -> void:
-	"""
-	完成父分裂体的死亡逻辑
-	
-	注意：is_dead 已经在 die() 中设置为 true
-	这里手动执行父类死亡流程中的其他操作
-	"""
-	# 改变状态
-	change_state(CharacterState.DEAD)
-	
-	# 清除所有Buff
-	if buff_system:
-		buff_system.clear_all_buffs()
-	
-	# 停止移动
-	velocity = Vector2.ZERO
-	set_physics_process(false)
-	
-	# 播放死亡效果
-	play_death_effect()
-	
-	# 发出死亡信号
-	character_died.emit(self)
-	
-	# 播放死亡动画（会在1秒后销毁）
-	play_death_animation()
-	
-	# 掉落奖励
-	drop_rewards()
-	
-	# 发出敌人击败信号
-	enemy_defeated.emit(self, experience_reward)
-	
-	print("  ✅ 父分裂体死亡流程完成，等待动画后销毁")
-
-## ========== 辅助方法 ==========
 
 func get_ai_description() -> String:
 	"""获取AI描述"""

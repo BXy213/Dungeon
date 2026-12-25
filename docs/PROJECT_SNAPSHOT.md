@@ -4,11 +4,11 @@
 
 ## Metadata
 
-- Generated: 2026-09-30 03:14:46 UTC
+- Generated: 2026-12-25 06:42:50 UTC
 - Root: `Godot exp`
 - Detected project types: Godot
 - Git branch: `codex/world-map-encounters`
-- Git commit: `788b006`
+- Git commit: `079398c`
 
 ## Important Files
 
@@ -22,8 +22,8 @@
 - `art/` - 22 files
 - `docs/` - 5 files
 - `resources/` - 6 files
-- `Scenes/` - 16 files
-- `scripts/` - 58 files
+- `Scenes/` - 12 files
+- `scripts/` - 53 files
 - `tests/` - 2 files
 - `.editorconfig`
 - `.gitattributes`
@@ -40,9 +40,9 @@
 
 | Extension | Type | Count |
 | --- | --- | ---: |
-| `.gd` | GDScript | 62 |
+| `.gd` | GDScript | 57 |
 | `.png` |  | 21 |
-| `.tscn` | Godot Scene | 17 |
+| `.tscn` | Godot Scene | 13 |
 | `.md` | Markdown | 6 |
 | `.tres` | Godot Resource | 6 |
 | `[no extension]` |  | 3 |
@@ -58,15 +58,11 @@
 ### Scenes
 
 - `hello.tscn` - root `Node2D` (Node2D)
-- `Scenes/Chest.tscn` - root `Chest` (Area2D)
 - `Scenes/GameScene.tscn` - root `GameScene` (Node2D)
-- `Scenes/GoldenKey.tscn` - root `GoldenKey` (Area2D)
 - `Scenes/HelpScene.tscn` - root `HelpMenu` (Control)
 - `Scenes/MainScene.tscn` - root `MainMenu` (Control)
-- `Scenes/Obstacle.tscn` - root `Obstacle` (StaticBody2D)
 - `Scenes/Player.tscn` - root `Player` (CharacterBody2D)
 - `Scenes/ShockwaveSkill.tscn` - root `ShockwaveEffect` (Area2D)
-- `Scenes/SilverKey.tscn` - root `SilverKey` (Area2D)
 - `Scenes/SkillEffect.tscn` - root `SkillEffect` (Area2D)
 - `Scenes/SkillIndicator.tscn` - root `SkillIndicator` (Node2D)
 - `Scenes/SonicWaveSkill.tscn` - root `ShockwaveEffect` (Area2D)
@@ -80,36 +76,31 @@
 - `helloworld.gd` - extends `Node2D`; funcs `_ready`, `_process`
 - `scripts/BuffSystem.gd` - class `BuffSystem`; extends `Node`; signals `buff_applied`, `buff_removed`, `buff_updated`; funcs `_init`, `_ready`, `apply_buff`, `remove_buff`, `clear_all_buffs`, `clear_buffs_by_type`, `clear_buffs_by_category`, `has_buff`
 - `scripts/CharacterBase.gd` - class `CharacterBase`; extends `CharacterBody2D`; signals `health_changed`, `mana_changed`, `character_died`, `character_respawned`, `state_changed`; exports `character_type`, `character_name`, `max_health`, `health`, `health_regen_rate`; funcs `_ready`, `setup_character`, `setup_timers`, `setup_buff_system`, `post_ready_setup`, `_physics_process`, `handle_movement`, `move_towards`
-- `scripts/Chest.gd` - extends `Area2D`; signals `chest_opened`; exports `interaction_distance`; funcs `_ready`, `_input`, `_on_mouse_entered`, `_on_mouse_exited`, `attempt_interaction`, `try_open`, `open_chest`, `play_open_animation`
 - `scripts/core/DebugLog.gd` - class `DebugLog`; extends `RefCounted`
 - `scripts/core/GameConstants.gd` - class `GameConstants`; extends `RefCounted`
-- `scripts/DamageNumber.gd` - extends `Label`; funcs `setup`, `animate_damage`
-- `scripts/enemies/BomberEnemy.gd` - class `BomberEnemy`; funcs `_init`, `_ready`, `setup_enemy_nodes`, `setup_visuals`, `_physics_process`, `_find_target`, `_detonate`, `_find_targets_in_explosion`
+- `scripts/enemies/BomberEnemy.gd` - class `BomberEnemy`; funcs `_init`, `_ready`, `setup_enemy_nodes`, `setup_visuals`, `_physics_process`, `_find_target`, `_detonate`, `_deferred_create_explosion_effect`
 - `scripts/enemies/BossEnemy.gd` - class `BossEnemy`; funcs `_init`, `_ready`, `setup_enemy_nodes`, `setup_visuals`, `setup_collision_size`, `_find_target`, `_process`, `_physics_process`
 - `scripts/enemies/EliteEnemy.gd` - class `EliteEnemy`; funcs `_init`, `_ready`, `setup_enemy_nodes`, `setup_visuals`, `setup_collision_size`, `_find_target`, `_physics_process`, `perform_predictive_chase`
 - `scripts/enemies/HealerEnemy.gd` - class `HealerEnemy`; funcs `_init`, `_ready`, `setup_enemy_nodes`, `setup_visuals`, `_physics_process`, `_ai_update`, `_try_heal_allies`, `_heal_ally`
 - `scripts/enemies/MeleeEnemy.gd` - class `MeleeEnemy`; funcs `_init`, `_ready`, `setup_enemy_nodes`, `setup_visuals`, `setup_collision_size`, `_find_target`, `_physics_process`, `set_projectile_appearance`
 - `scripts/enemies/RangedEnemy.gd` - class `RangedEnemy`; funcs `_init`, `_ready`, `setup_enemy_nodes`, `setup_visuals`, `setup_collision_size`, `_find_target`, `_process`, `_physics_process`
 - `scripts/enemies/SplitterEnemy.gd` - class `SplitterEnemy`; exports `split_count`, `is_mini_split`; funcs `_init`, `apply_mini_split_stats`, `_ready`, `setup_enemy_nodes`, `setup_visuals`, `_physics_process`, `_find_target`, `die`
-- `scripts/EnemyCharacter.gd` - class `EnemyCharacter`; extends `CharacterBase`; signals `enemy_defeated`; exports `experience_reward`, `loot_chance`, `has_silverkey`; funcs `_init`, `post_ready_setup`, `setup_ai_controller`, `setup_visuals`, `_physics_process`, `can_process_enemy_ai`, `begin_encounter_return`, `move_towards`
+- `scripts/EnemyCharacter.gd` - class `EnemyCharacter`; extends `CharacterBase`; exports `experience_reward`; funcs `_init`, `post_ready_setup`, `setup_visuals`, `_physics_process`, `is_targetable`, `can_process_enemy_ai`, `begin_encounter_return`, `move_towards`
 - `scripts/factories/EnemyFactory.gd` - class `EnemyFactory`; extends `RefCounted`
 - `scripts/FloatingLabel.gd` - class `FloatingLabel`; extends `Label`; funcs `_ready`, `_process`, `update_screen_position`, `start_animation`
-- `scripts/GameManager.gd` - extends `Node`; exports `enable_verbose_logs`, `verbose_log_level`; funcs `_enter_tree`, `configure_debug_logging`, `_ready`, `_on_player_died`, `on_pause_button_pressed`, `pause_game`, `resume_game`, `continue_game`
-- `scripts/GoldenKey.gd` - extends `Area2D`; signals `golden_key_picked_up`; exports `pickup_distance`; funcs `_ready`, `_physics_process`, `_get_player`, `_on_body_entered`, `pickup_by_player`, `play_pickup_animation`
+- `scripts/GameManager.gd` - extends `Node`; exports `enable_verbose_logs`, `verbose_log_level`; funcs `_enter_tree`, `_ready`, `record_damage`, `_show_panel`, `pause_game`, `_on_player_died`, `_on_victory`, `_on_level_up`
 - `scripts/HelpMenu.gd` - extends `Control`; funcs `_ready`, `_on_back_button_pressed`
 - `scripts/MainMenu.gd` - extends `Control`; funcs `_ready`, `_on_start_button_pressed`, `_on_help_button_pressed`, `_on_quit_button_pressed`
-- `scripts/Obstacle.gd` - extends `StaticBody2D`; exports `obstacle_type`, `grid_size`; funcs `_ready`, `initialize`, `setup_obstacle`, `set_obstacle_type`, `get_obstacle_type`
-- `scripts/PlayerCharacter.gd` - signals `player_leveled_up`, `experience_gained`, `player_died`, `silver_key_changed`; exports `experience`, `level`, `silver_key_count`; funcs `_init`, `post_ready_setup`, `setup_walk_sprite`, `setup_state_manager`, `_input`, `handle_mouse_input`, `handle_movement`, `update_walk_animation`
+- `scripts/PlayerCharacter.gd` - signals `player_leveled_up`; exports `experience`, `level`; funcs `_init`, `post_ready_setup`, `setup_walk_sprite`, `setup_state_manager`, `_input`, `handle_movement`, `update_walk_animation`, `update_facing_direction`
 - `scripts/PlayerStateManager.gd` - class `PlayerStateManager`; extends `Node`; signals `state_changed`, `skill_selected`, `skill_deselected`, `skill_cast_requested`; funcs `_init`, `find_skill_indicator`, `transition_to_state`, `try_select_skill`, `handle_auto_cast_skill`, `enter_skill_targeting_state`, `show_skill_indicator`, `cancel_skill_selection`
 - `scripts/registries/SkillRegistry.gd` - class `SkillRegistry`; extends `RefCounted`
-- `scripts/SilverKey.gd` - extends `Area2D`; signals `key_picked_up`; exports `pickup_distance`; funcs `_ready`, `_physics_process`, `_get_player`, `_on_body_entered`, `pickup_by_player`, `play_pickup_animation`
-- `scripts/SkillBase.gd` - class `SkillBase`; extends `RefCounted`; exports `skill_id`, `skill_name`, `cooldown`, `mana_cost`, `max_range`; funcs `_init`, `setup_cooldown_timer`, `_on_cooldown_finished`, `can_cast`, `on_skill_selected`, `on_skill_deselected`, `cast_skill`, `execute_skill_effect`
+- `scripts/SkillBase.gd` - class `SkillBase`; extends `RefCounted`; exports `skill_id`, `skill_name`, `cooldown`, `mana_cost`, `max_range`; funcs `_init`, `can_cast`, `on_skill_selected`, `on_skill_deselected`, `cast_skill`, `execute_skill_effect`, `get_skill_indicator_info`, `get_cast_type_string`
 - `scripts/SkillButton.gd` - extends `Button`; funcs `_ready`, `initialize_references`, `_pressed`
-- `scripts/SkillEffect.gd` - extends `Area2D`; exports `speed`, `life_time`, `max_distance`; funcs `_ready`, `initialize`, `is_projectile_type`, `setup_projectile_skill`, `setup_directional_collision`, `update_rotation`, `setup_enemy_projectile`, `setup_instant`
+- `scripts/SkillEffect.gd` - extends `Area2D`; exports `speed`, `life_time`, `max_distance`; funcs `initialize`, `is_projectile_type`, `setup_projectile_skill`, `setup_directional_collision`, `update_rotation`, `setup_enemy_projectile`, `setup_instant`, `setup_heal`
 - `scripts/SkillIndicator.gd` - extends `Node2D`; funcs `_ready`, `show_indicator`, `hide_indicator`, `_process`, `_get_player`, `clamp_position_to_range`, `get_clamped_position`, `find_enemy_at_cursor`
-- `scripts/SkillManager.gd` - extends `Node`; exports `initial_skills`; funcs `_ready`, `set_initial_skills`, `swap_skill`, `get_active_skill_info`, `get_skill_info_by_id`, `get_skill_instance`, `can_cast_skill`, `cast_skill`
+- `scripts/SkillManager.gd` - extends `Node`; signals `skills_changed`; exports `initial_skills`; funcs `_ready`, `roll_choices`, `learn_skill`, `swap_skill`, `get_skill_instance`
 - `scripts/skills/BlinkSkill.gd` - class `BlinkSkill`; extends `SkillBase`; exports `blink_distance`; funcs `_init`, `execute_skill_effect`, `get_skill_indicator_info`
-- `scripts/skills/ChainLightningSkill.gd` - class `ChainLightningSkill`; extends `SkillBase`; exports `damage_multiplier`, `bounce_count`, `bounce_range`, `damage_reduction`; funcs `_init`, `execute_skill_effect`, `find_next_bounce_target`, `get_skill_indicator_info`
+- `scripts/skills/ChainLightningSkill.gd` - class `ChainLightningSkill`; extends `SkillBase`; exports `damage_multiplier`, `bounce_count`, `bounce_range`, `damage_reduction`; funcs `_init`, `execute_skill_effect`, `get_skill_indicator_info`
 - `scripts/skills/DrainLifeSkill.gd` - class `DrainLifeSkill`; extends `SkillBase`; exports `damage_multiplier`, `lifesteal_percent`, `search_radius`; funcs `_init`, `execute_skill_effect`, `create_drain_effect`, `get_skill_indicator_info`
 - `scripts/skills/FireballSkill.gd` - class `FireballSkill`; extends `SkillBase`; exports `damage_multiplier`, `damage_boost_strength`, `damage_boost_duration`, `projectile_width`; funcs `_init`, `execute_skill_effect`, `get_skill_indicator_info`
 - `scripts/skills/FlameStormSkill.gd` - class `FlameStormSkill`; extends `SkillBase`; exports `damage_multiplier_per_tick`, `storm_duration`, `tick_interval`, `storm_radius`; funcs `_init`, `execute_skill_effect`, `_on_storm_tick`, `_cleanup_storm`, `get_skill_indicator_info`
@@ -127,17 +118,17 @@
 - `scripts/skills/TornadoSkill.gd` - class `TornadoSkill`; extends `SkillBase`; exports `damage_multiplier`, `stun_duration`, `tornado_speed`, `tornado_distance`, `tornado_width`; funcs `_init`, `create_skill_effect`, `execute_skill_effect`, `get_skill_indicator_info`
 - `scripts/skills/VoidPrisonSkill.gd` - class `VoidPrisonSkill`; extends `SkillBase`; exports `damage_multiplier`, `prison_radius`, `stun_duration`, `delay`; funcs `_init`, `execute_skill_effect`, `get_skill_indicator_info`
 - `scripts/ui/UIStyleFactory.gd` - class `UIStyleFactory`; extends `RefCounted`
-- `scripts/UIManager.gd` - extends `Control`; funcs `_ready`, `_input`, `setup_skill_buttons`, `_on_skill_button_pressed`, `_process`, `update_skill_ui`, `update_player_status_ui`, `get_safe_ratio`
+- `scripts/UIManager.gd` - extends `Control`; funcs `_ready`, `_input`, `_process`, `_refresh_hud`, `_on_skill_button_pressed`, `_on_skills_changed`, `update_skill_ui`, `update_player_status_ui`
 - `scripts/world/EncounterConfig.gd` - class `EncounterConfig`; extends `Resource`; exports `display_name`, `threat_level`, `spawn_groups`, `activation_radius`, `leash_radius`; funcs `validate`
-- `scripts/world/EncounterPoint.gd` - class `EncounterPoint`; extends `Node2D`; signals `changed`, `enemy_killed`, `completed`; exports `encounter_id`, `config`, `preview_radius`; funcs `_get_configuration_warnings`, `_ready`, `setup`, `update_encounter`, `activate`, `_spawn_member`, `_on_member_died`, `request_reinforcements`
+- `scripts/world/EncounterPoint.gd` - class `EncounterPoint`; extends `Node2D`; signals `enemy_killed`, `completed`; exports `encounter_id`, `config`, `preview_radius`; funcs `_get_configuration_warnings`, `_ready`, `setup`, `update_encounter`, `activate`, `_spawn_member`, `_on_member_died`, `request_reinforcements`
 - `scripts/world/EncounterSpawnGroup.gd` - class `EncounterSpawnGroup`; extends `Resource`; exports `group_id`, `enemy_type`, `enemy_scene`, `count`, `spawn_offset`
-- `scripts/world/WorldHUD.gd` - extends `Control`; funcs `_ready`, `_process`, `map_position`, `threat_color`, `_draw`
+- `scripts/world/WorldHUD.gd` - extends `Control`; funcs `_ready`, `refresh`, `map_position`, `threat_color`, `_draw`
 - `scripts/world/WorldLayout.gd` - class `WorldLayout`; extends `RefCounted`
-- `scripts/world/WorldManager.gd` - extends `Node2D`; signals `encounter_changed`, `enemy_killed`; funcs `_ready`, `_physics_process`, `respawn_player`, `build_navigation`, `cell_at`, `is_walkable`, `find_navigation_path`, `_nearest_navigation_cell`
+- `scripts/world/WorldManager.gd` - extends `Node2D`; signals `final_objective_cleared`; funcs `_ready`, `_physics_process`, `respawn_player`, `build_navigation`, `cell_at`, `is_walkable`, `find_navigation_path`, `_nearest_navigation_cell`
 - `scripts/world/WorldMap.gd` - extends `Node2D`; funcs `_ready`, `build_map`, `_surface`
-- `scripts/world/WorldState.gd` - class `WorldState`; extends `RefCounted`; funcs `encounter`, `claim_member_reward`
+- `scripts/world/WorldState.gd` - class `WorldState`; extends `RefCounted`; funcs `encounter`
 - `sprite_2d.gd` - extends `Sprite2D`; funcs `_ready`, `_process`, `_on_button_pressed`
-- `tests/world_integration.gd` - extends `SceneTree`; funcs `_initialize`, `check`, `frames`, `_run`, `_test_cross_chunk_combat`, `_test_chest_reward`, `_test_navigation_and_blink`, `_test_full_reset_rewards`
+- `tests/world_integration.gd` - extends `SceneTree`; funcs `_initialize`, `check`, `frames`, `_run`, `_test_cross_chunk_combat`, `_choose_first`, `_test_level_choices`, `_test_navigation_and_blink`
 - `tests/world_visual.gd` - extends `SceneTree`; funcs `_initialize`, `_run`, `_capture`
 
 ## Maintenance Notes

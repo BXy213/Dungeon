@@ -20,6 +20,26 @@ func _run() -> void:
 	camera.reset_smoothing()
 	await create_timer(0.7).timeout
 	await _capture("encounter")
+	for enemy in world.encounters[0].enemies.values().duplicate():
+		enemy.take_damage(100000, player)
+	await _capture("level-up")
+	var game := scene.get_node("GameManager")
+	var first: Button = game.choices.get_child(0)
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.position = first.get_global_rect().get_center()
+	click.pressed = true
+	root.push_input(click, true)
+	click.pressed = false
+	root.push_input(click, true)
+	await process_frame
+	if paused or player.get_node("SkillManager").owned_skills.size() != 1:
+		push_error("Clicking the first skill did not resume the run.")
+		quit(1)
+		return
+	scene.get_node("UI/UIManager")._toggle_skill_swap()
+	await _capture("library")
+	scene.get_node("UI/UIManager")._toggle_skill_swap()
 	player.global_position = WorldLayout.MAP_SIZE * 0.5
 	camera.limit_left = -10000
 	camera.limit_top = -10000
@@ -28,6 +48,9 @@ func _run() -> void:
 	camera.zoom = Vector2.ONE * 0.21
 	camera.reset_smoothing()
 	await _capture("overview")
+	game.pause_game()
+	await _capture("pause")
+	game.continue_game()
 	current_scene.queue_free()
 	await process_frame
 	quit()

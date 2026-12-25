@@ -4,8 +4,9 @@ const Layout = preload("res://scripts/world/WorldLayout.gd")
 const StateData = preload("res://scripts/world/WorldState.gd")
 const Constants = preload("res://scripts/core/GameConstants.gd")
 
-signal encounter_changed(point: EncounterPoint)
-signal enemy_killed(point: EncounterPoint)
+signal final_objective_cleared
+
+var enemies_killed := 0
 
 var world_state := StateData.new()
 var encounters: Array[EncounterPoint] = []
@@ -27,8 +28,7 @@ func _ready() -> void:
 		if not node.setup(self, world_state.encounter(node.encounter_id)):
 			continue
 		encounters.append(node)
-		node.changed.connect(func(point): encounter_changed.emit(point))
-		node.enemy_killed.connect(func(point): enemy_killed.emit(point))
+		node.enemy_killed.connect(_on_enemy_killed)
 		node.completed.connect(_on_completed)
 	await get_tree().process_frame
 	player = get_tree().get_first_node_in_group(Constants.GROUP_PLAYERS)
@@ -157,19 +157,11 @@ func nearest_encounter() -> EncounterPoint:
 			result = point
 	return result
 
+func _on_enemy_killed(experience: int) -> void:
+	enemies_killed += 1
+	player.gain_experience(experience)
+
 func _on_completed(point: EncounterPoint) -> void:
-	if point.record.reward_spawned:
-		return
-	point.record.reward_spawned = true
-	if is_instance_valid(player):
-		player.gain_experience(point.config.clear_experience)
-	var scene_path := "res://Scenes/GoldenKey.tscn" if point.config.is_final_objective else "res://Scenes/Chest.tscn"
-	if not point.config.is_final_objective and not point.config.reward_chest:
-		point.record.reward_claimed = true
-		return
-	var reward := (load(scene_path) as PackedScene).instantiate() as Node2D
-	reward.position = point.position + Vector2(0, 85)
-	point.get_parent().add_child(reward)
-	point.reward_node = reward
-	var picked_signal := "golden_key_picked_up" if point.config.is_final_objective else "chest_opened"
-	reward.connect(picked_signal, func(_actor): point.record.reward_claimed = true)
+	player.gain_experience(point.config.clear_experience)
+	if point.config.is_final_objective:
+		final_objective_cleared.emit()

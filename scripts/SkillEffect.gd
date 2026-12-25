@@ -28,10 +28,6 @@ var hit_targets: Array = []
 # 标记是否已初始化（避免重复初始化）
 var _is_initialized: bool = false
 
-func _ready() -> void:
-	# 不在这里初始化，等待调用者设置完属性后调用initialize()
-	pass
-
 func initialize() -> void:
 	"""在设置完所有属性后调用此函数进行初始化"""
 	if _is_initialized:
@@ -62,7 +58,7 @@ func initialize() -> void:
 			setup_targeted()
 	
 	# 自动销毁
-	get_tree().create_timer(life_time).timeout.connect(queue_free)
+	get_tree().create_timer(life_time, false).timeout.connect(queue_free)
 
 func is_projectile_type() -> bool:
 	"""检查是否为弹道类技能"""
@@ -207,7 +203,7 @@ func _on_body_entered(body: Node2D) -> void:
 
 func handle_player_projectile_collision(body: Node2D) -> void:
 	# 玩家弹道：检查是否为敌人（不攻击玩家自己）
-	if body != get_tree().get_first_node_in_group(Constants.GROUP_PLAYERS) and body.has_method("take_damage"):
+	if body is EnemyCharacter and body.is_targetable():
 		# 检查是否是"穿透但每个敌人只命中一次"的技能（如龙卷风、声波）
 		if has_meta("hit_once") and get_meta("hit_once") == true:
 			# 检查这个敌人是否已经被命中过
@@ -268,10 +264,6 @@ func handle_enemy_projectile_collision(body: Node2D) -> void:
 		body.take_damage(damage, source)
 		DebugLog.debug(["敌人弹道命中玩家，造成 ", damage, " 点伤害"], DebugLog.CATEGORY_COMBAT)
 		
-		# 显示伤害数字
-		if body.has_method("show_damage_number"):
-			body.show_damage_number(damage)
-		
 		# 延迟禁用碰撞检测，避免物理引擎冲突
 		set_deferred("monitoring", false)
 		set_deferred("monitorable", false)
@@ -325,18 +317,7 @@ func create_impact_effect(color: Color = Color.WHITE) -> void:
 func is_obstacle_collision(body: Node2D) -> bool:
 	return body is StaticBody2D and (body.collision_layer & Constants.LAYER_WORLD) != 0
 
-func handle_obstacle_collision(body: Node2D) -> void:
-	"""处理障碍物或墙壁碰撞"""
-	var collision_type = "unknown"
-	
-	# 判断是墙壁还是障碍物
-	if body.has_method("get_obstacle_type"):
-		collision_type = body.get_obstacle_type()
-	else:
-		collision_type = "terrain"
-	
-	DebugLog.debug(["🧱 弹道碰撞到阻挡物: ", body.name, " 类型: ", collision_type, " 弹道类型: ", skill_type], DebugLog.CATEGORY_COMBAT)
-	
+func handle_obstacle_collision(_body: Node2D) -> void:
 	# 🌪️ 特殊技能（龙卷风、声波）穿透障碍物和墙壁，继续飞行
 	if skill_type in ["tornado", "sonic_wave"]:
 		DebugLog.debug(["  ✈️ ", skill_type, " 穿透阻挡物，继续飞行"], DebugLog.CATEGORY_COMBAT)

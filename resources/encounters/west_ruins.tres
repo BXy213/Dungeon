@@ -12,7 +12,6 @@ spawn_offset = Vector2(-90, 0)
 spawn_radius = 100.0
 health_multiplier = 1
 damage_multiplier = 1
-silver_key_holder = true
 
 [sub_resource type="Resource" id="Group_1"]
 script = ExtResource("2")
@@ -23,7 +22,6 @@ spawn_offset = Vector2(170, -80)
 spawn_radius = 0.0
 health_multiplier = 1
 damage_multiplier = 1
-silver_key_holder = false
 
 [sub_resource type="Resource" id="Group_2"]
 script = ExtResource("2")
@@ -34,7 +32,6 @@ spawn_offset = Vector2(60, 120)
 spawn_radius = 0.0
 health_multiplier = 1
 damage_multiplier = 1
-silver_key_holder = false
 
 [resource]
 script = ExtResource("1")
@@ -42,7 +39,6 @@ display_name = "West Ruins"
 threat_level = 3
 spawn_groups = Array[ExtResource("2")]([SubResource("Group_0"), SubResource("Group_1"), SubResource("Group_2")])
 reset_policy = 0
-reward_chest = true
 clear_experience = 120
 is_final_objective = false
 

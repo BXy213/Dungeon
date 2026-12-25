@@ -4,6 +4,8 @@ var failures := 0
 var checks := 0
 var world: Node
 var player: Node2D
+var game: Node
+var skills: Node
 
 func _initialize() -> void:
 	_run.call_deferred()
@@ -26,6 +28,8 @@ func _run() -> void:
 	root.add_child(scene)
 	current_scene = scene
 	await frames(8)
+	game = scene.get_node("GameManager")
+	skills = scene.get_node("Player/SkillManager")
 	world = scene.get_node("WorldManager")
 	player = scene.get_node("Player")
 	world.set_physics_process(false)
@@ -64,6 +68,7 @@ func _run() -> void:
 	var victim: EnemyCharacter = camp.enemies.values()[0]
 	victim.take_damage(100000, player)
 	await frames()
+	check(not victim.is_targetable(), "dead enemies cannot be targeted during their animation")
 	check(camp.enemies.size() == 2 and camp.record.dead_members.size() == 1, "death tracked by stable member ID")
 	var survivor: EnemyCharacter = camp.enemies.values()[0]
 	survivor.take_damage(20, player)
@@ -73,6 +78,7 @@ func _run() -> void:
 	player.global_position = WorldLayout.SPAWN
 	camp.update_encounter(player, 0.1)
 	check(camp.state == EncounterPoint.State.LEASHING, "retreat starts return")
+	check(not survivor.is_targetable(), "returning enemies are excluded from skill targeting")
 	var health_before := survivor.health
 	survivor.take_damage(20, player)
 	check(survivor.health == health_before, "returning members cannot be farmed at leash edge")
@@ -83,27 +89,29 @@ func _run() -> void:
 	camp.update_encounter(player, 3)
 	check(camp.state == EncounterPoint.State.DORMANT, "returned camp sleeps after reset delay")
 	check(survivor.health == survivor.max_health, "partial reset heals survivors")
+	check(not survivor.is_targetable(), "sleeping enemies cannot be targeted")
 	player.global_position = camp.global_position + Vector2(400, 0)
 	camp.update_encounter(player, 0.1)
 	check(camp.enemies.size() == 2, "partial reset keeps dead members dead")
+	check(survivor.is_targetable(), "reactivated enemies can be targeted")
 	for enemy in camp.enemies.values().duplicate():
 		enemy.take_damage(100000, player)
 	await frames()
 	check(camp.state == EncounterPoint.State.CLEARED, "camp clears after all deaths")
-	check(camp.record.reward_spawned and is_instance_valid(camp.reward_node), "clear creates reward chest")
-	var reward := camp.reward_node
+	check(player.level == 2 and player.experience == 0, "first camp grants one level from 90 kill XP plus 60 clear XP")
 	camp.activate()
-	world._on_completed(camp)
-	check(camp.reward_node == reward and camp.enemies.is_empty(), "clear cannot duplicate reward or enemies")
-	await _test_chest_reward(reward)
-	check(camp.record.reward_claimed, "chest claim tracked")
+	camp._check_completion()
+	check(camp.enemies.is_empty() and player.experience == 0, "cleared camp never pays twice")
+	await _test_level_choices()
 	await _test_custom_point()
 	await _test_navigation_and_blink()
 	await _test_full_reset_rewards()
-	await _test_boss()
 	await _test_splitter()
 	await _test_all_configs()
 	await _test_death_and_restart(scene)
+	await _test_boss()
+	await _test_exhausted_library()
+	await _test_menu()
 	print("WORLD_TEST_RESULT checks=%d failures=%d" % [checks, failures])
 	current_scene.queue_free()
 	await frames(3)
@@ -126,30 +134,45 @@ func _test_cross_chunk_combat(point: EncounterPoint) -> void:
 	check(player.global_position.x > 1280, "physical player movement crosses chunk boundary")
 	player.global_position = point.global_position + Vector2(400, 0)
 
-func _test_chest_reward(chest: Node2D) -> void:
-	var keys_before: int = player.silver_key_count
-	for key in get_nodes_in_group("pickups"):
-		if not key.is_picked_up:
-			player.global_position = key.global_position
-			await frames()
-	check(player.silver_key_count > keys_before, "dropped silver key is picked up by proximity")
-	player.global_position = chest.global_position
-	chest.attempt_interaction()
-	await frames()
-	var ui: Node = current_scene.get_node("UI/UIManager")
-	check(paused and ui.is_skill_reward_open, "chest opens skill reward UI and pauses world")
-	if ui.reward_skill_buttons.is_empty():
-		check(false, "reward choices are available")
-		ui.hide_skill_reward_panel()
+func _choose_first() -> void:
+	check(paused and game.choices.is_visible_in_tree(), "skill choice pauses combat")
+	if game.choices.get_child_count() == 0:
+		check(false, "skill choices available")
 		return
-	var skill_id: String = ui.reward_skill_buttons[0].get_meta("skill_id")
-	ui.reward_skill_buttons[0].pressed.emit()
-	ui.reward_confirm_button.pressed.emit()
-	check(not paused and not ui.is_skill_reward_open, "confirming reward resumes gameplay")
-	check(skill_id not in player.get_node("SkillManager").get_unowned_skills(), "selected skill enters player library")
-	var keys_after: int = player.silver_key_count
-	chest.attempt_interaction()
-	check(player.silver_key_count == keys_after and not paused, "claimed chest cannot consume another key")
+	var previous: int = skills.owned_skills.size()
+	var button: Button = game.choices.get_child(0)
+	var label := button.text
+	button.pressed.emit()
+	check(skills.owned_skills.size() == previous + 1, "choice learns one new skill")
+	var learned: SkillBase = skills.owned_skills.values().back()
+	check(label.begins_with(learned.skill_name), "the displayed choice matches the learned skill")
+
+func _test_level_choices() -> void:
+	check(game.choices.get_child_count() == 3, "first level offers three skills")
+	_choose_first()
+	check(not paused and skills.active_skills[0] != null, "first skill is equipped and play resumes")
+	var hp: int = player.max_health
+	var mp: int = player.max_mana
+	player.gain_experience(4 * player.EXPERIENCE_PER_LEVEL + 17)
+	await frames()
+	check(player.level == 6 and player.experience == 17, "burst XP carries overflow across four levels")
+	check(player.max_health == hp + 80 and player.max_mana == mp + 60, "each level grants stat growth")
+	for i in range(4):
+		check(game.pending_choices == 4 - i, "one choice per pending level")
+		_choose_first()
+	check(not paused and skills.owned_skills.size() == 5, "all choices resolved")
+	check(null not in skills.active_skills and skills.owned_skills.values().back() not in skills.active_skills, "fifth skill stays in library")
+	var ui: Node = current_scene.get_node("UI/UIManager")
+	ui._toggle_skill_swap()
+	check(ui.library.get_child_count() == 5, "learned skills are available for swapping")
+	ui.slots.get_child(2).get_child(1).pressed.emit()
+	ui.library.get_child(4).pressed.emit()
+	check(skills.active_skills[2] == skills.owned_skills.values().back(), "library equips into the free slot")
+	ui._toggle_skill_swap()
+	game.pause_game()
+	check(paused and game.actions.is_visible_in_tree(), "manual pause shows actions")
+	game.actions.get_node("Continue").pressed.emit()
+	check(not paused and not game.panel.visible, "manual pause resumes")
 
 func _test_navigation_and_blink() -> void:
 	var point := EncounterPoint.new()
@@ -194,7 +217,6 @@ func _test_navigation_and_blink() -> void:
 	player.global_position = Vector2(1200, 2600)
 	blink.execute_skill_effect(Vector2(1400, 2600), null)
 	check(player.global_position == Vector2(1400, 2600), "blink crosses chunk boundary on clear ground")
-	blink.cooldown_timer.free()
 	player.global_position = WorldLayout.SPAWN
 
 func _test_full_reset_rewards() -> void:
@@ -215,11 +237,9 @@ func _test_full_reset_rewards() -> void:
 	await frames()
 	check(point.enemies.has("elite/0"), "full reset revives previously killed member")
 	var xp_before: int = player.experience
-	var keys_before := get_nodes_in_group("pickups").size()
 	point.enemies["elite/0"].take_damage(100000, player)
 	await frames()
 	check(player.experience == xp_before, "revived member cannot grant XP twice")
-	check(get_nodes_in_group("pickups").size() == keys_before, "revived key holder cannot drop another key")
 
 func _test_all_configs() -> void:
 	for point in world.encounters:
@@ -241,7 +261,6 @@ func _test_custom_point() -> void:
 	var point := load("res://Scenes/world/EncounterPoint.tscn").instantiate() as EncounterPoint
 	point.encounter_id = &"config_only_extension"
 	point.config = EncounterConfig.new()
-	point.config.reward_chest = false
 	point.config.reset_policy = EncounterConfig.ResetPolicy.NO_RESET
 	var group := EncounterSpawnGroup.new()
 	group.group_id = &"test_archers"
@@ -283,14 +302,13 @@ func _test_boss() -> void:
 	point.update_encounter(player, 0.1)
 	await frames()
 	var boss: EnemyCharacter = point.enemies.get("boss/0")
-	check(boss != null, "boss spawned outside room system")
+	check(boss != null, "final encounter spawns its boss")
 	if boss == null:
 		return
 	boss.set_process(false)
 	boss.summon_minions()
 	await frames()
 	check(point.enemies.size() >= 5, "boss summons belong to same encounter")
-	check(point.claim_member_reward("boss/0"), "first member reward can be claimed")
 	player.global_position = WorldLayout.SPAWN
 	point.begin_return()
 	for member in point.enemies.values():
@@ -298,24 +316,28 @@ func _test_boss() -> void:
 	point.update_encounter(player, 3)
 	await frames()
 	check(point.enemies.is_empty() and not point.initialized, "full reset removes live members and summons")
-	check(not point.claim_member_reward("boss/0"), "full reset preserves reward ledger")
 	player.global_position = point.global_position + Vector2(-400, 0)
 	point.update_encounter(player, 0.1)
 	await frames()
 	check(point.enemies.has("boss/0"), "full reset can rebuild roster")
-	point.enemies["boss/0"].set_process(false)
-	for pass_index in range(5):
+	boss = point.enemies["boss/0"]
+	boss.set_process(false)
+	boss.summon_minions()
+	await frames()
+	boss.take_damage(100000, player)
+	await frames()
+	check(not game.victory and point.state == EncounterPoint.State.ACTIVE, "boss death waits for surviving summons")
+	check(player.level == 2 and player.experience == 50, "boss kill grants XP while adds remain")
+	_choose_first()
+	for pass_index in range(3):
 		for enemy in point.enemies.values().duplicate():
 			enemy.take_damage(100000, player)
 		await frames()
-	check(point.state == EncounterPoint.State.CLEARED, "boss encounter waits for summons and splits")
-	check(is_instance_valid(point.reward_node) and point.reward_node.is_in_group("golden_keys"), "final encounter creates golden key")
-	if is_instance_valid(point.reward_node):
-		point.reward_node.pickup_by_player(player)
-		await create_timer(1.2).timeout
-		check(paused and current_scene.get_node("GameManager").boss_defeated, "golden key triggers victory")
-		current_scene.get_node("GameManager").hide_victory_panel()
-		current_scene.get_node("GameManager").resume_game()
+	check(point.state == EncounterPoint.State.CLEARED, "final encounter includes splits")
+	check(player.level == 4 and player.experience == 50, "only boss and completion grant XP")
+	check(paused and game.victory and game.actions.is_visible_in_tree(), "final clear immediately wins")
+	check(not game.choices.visible and game.pending_choices == 0, "victory takes priority over final level choices")
+	check(not game.actions.get_node("Continue").visible, "winning ends this run")
 
 func _test_splitter() -> void:
 	var point: EncounterPoint = world.encounters[2]
@@ -337,10 +359,62 @@ func _test_splitter() -> void:
 func _test_death_and_restart(scene: Node) -> void:
 	player.process_mode = Node.PROCESS_MODE_INHERIT
 	player.die()
-	check(paused and scene.get_node("UI/DeathPanel").visible, "death pauses and opens panel")
+	check(paused and game.actions.is_visible_in_tree(), "death pauses and opens panel")
 	scene.get_node("GameManager").continue_game()
 	check(not paused and not player.is_dead and player.global_position == WorldLayout.SPAWN, "continue respawns at safe camp")
 	scene.get_node("GameManager").restart_game()
 	await frames(8)
-	var fresh := current_scene.get_node("WorldManager")
-	check(fresh.encounters[0].record.dead_members.is_empty(), "restart creates fresh run state")
+	game = current_scene.get_node("GameManager")
+	world = current_scene.get_node("WorldManager")
+	player = current_scene.get_node("Player")
+	skills = player.get_node("SkillManager")
+	world.set_physics_process(false)
+	player.set_physics_process(false)
+	check(world.encounters[0].record.dead_members.is_empty(), "restart creates fresh run state")
+	check(player.level == 1 and player.experience == 0 and skills.owned_skills.is_empty(), "restart clears growth")
+
+func _test_exhausted_library() -> void:
+	game.actions.get_node("Restart").pressed.emit()
+	await frames(8)
+	game = current_scene.get_node("GameManager")
+	player = current_scene.get_node("Player")
+	skills = player.get_node("SkillManager")
+	var ids := SkillRegistry.get_skill_ids()
+	for id in ids.slice(0, ids.size() - 1):
+		skills.learn_skill(SkillRegistry.create_skill(id, player, skills))
+	player.gain_experience(player.EXPERIENCE_PER_LEVEL * 2)
+	await frames()
+	check(game.choices.get_child_count() == 1, "only the last unlearned skill is offered")
+	_choose_first()
+	check(not paused and game.pending_choices == 0, "exhausted pool discards excess choices")
+	var hp: int = player.max_health
+	player.gain_experience(player.EXPERIENCE_PER_LEVEL)
+	await frames()
+	check(not paused and player.max_health == hp + 20, "full library grants stats without reopening choices")
+	var spell: SkillBase = skills.owned_skills["blink"]
+	skills.swap_skill(0, spell)
+	check(spell.cast_skill(player.global_position + Vector2(100, 0)), "learned skill can be cast")
+	skills.swap_skill(0, null)
+	skills.swap_skill(0, spell)
+	check(not skills.get_skill_instance(0).can_cast(), "re-equipping cannot bypass cooldown")
+	var effect: Node = spell.create_skill_effect("instant", player.global_position)
+	effect.life_time = 0.08
+	effect.initialize()
+	game.pause_game()
+	var remaining := spell.get_cooldown_remaining()
+	await frames(12)
+	check(is_instance_valid(effect), "skill effects stay alive while paused")
+	check(is_equal_approx(spell.get_cooldown_remaining(), remaining), "pause freezes cooldowns")
+	game.continue_game()
+	await frames(12)
+	check(not is_instance_valid(effect), "skill effects expire after resuming")
+	check(spell.get_cooldown_remaining() < remaining, "play resumes cooldowns")
+
+func _test_menu() -> void:
+	game.pause_game()
+	game.actions.get_node("Menu").pressed.emit()
+	await frames()
+	check(not paused and current_scene.name == "MainMenu", "return to menu unpauses")
+	current_scene.get_node("VBoxContainer/StartButton").pressed.emit()
+	await frames(8)
+	check(current_scene.get_node("WorldManager").initialized, "menu starts the open world")

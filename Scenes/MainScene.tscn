@@ -48,19 +48,10 @@ grow_vertical = 2
 
 [node name="Title" type="Label" parent="VBoxContainer" unique_id=1308193344]
 layout_mode = 2
-theme_override_font_sizes/font_size = 48
+theme_override_font_sizes/font_size = 32
 text = "边境遗迹"
 horizontal_alignment = 1
 vertical_alignment = 1
-
-[node name="Subtitle" type="RichTextLabel" parent="VBoxContainer" unique_id=2027833397]
-custom_minimum_size = Vector2(300, 0)
-layout_mode = 2
-theme_override_font_sizes/normal_font_size = 16
-bbcode_enabled = true
-text = "[center][i]find the GOLDEN KEY and escape the ...[/i][/center]"
-fit_content = true
-scroll_active = false
 
 [node name="SpacerTop" type="Control" parent="VBoxContainer" unique_id=1323831754]
 custom_minimum_size = Vector2(0, 30)
