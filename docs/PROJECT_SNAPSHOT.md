@@ -4,11 +4,11 @@
 
 ## Metadata
 
-- Generated: 2026-12-25 06:42:50 UTC
+- Generated: 2026-12-25 07:35:21 UTC
 - Root: `Godot exp`
 - Detected project types: Godot
-- Git branch: `codex/world-map-encounters`
-- Git commit: `079398c`
+- Git branch: `master`
+- Git commit: `9f52d84`
 
 ## Important Files
 
@@ -18,9 +18,9 @@
 
 ## Directory Overview
 
-- `.codex/` - 1 files
+- `.codex/` - 3 files
 - `art/` - 22 files
-- `docs/` - 5 files
+- `docs/` - 4 files
 - `resources/` - 6 files
 - `Scenes/` - 12 files
 - `scripts/` - 53 files
@@ -43,7 +43,7 @@
 | `.gd` | GDScript | 57 |
 | `.png` |  | 21 |
 | `.tscn` | Godot Scene | 13 |
-| `.md` | Markdown | 6 |
+| `.md` | Markdown | 7 |
 | `.tres` | Godot Resource | 6 |
 | `[no extension]` |  | 3 |
 | `.json` | JSON | 1 |

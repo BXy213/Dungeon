@@ -4,9 +4,9 @@ Human-maintained handoff for this repository. Read alongside the generated `PROJ
 
 ## Project And Current Status
 
-Godot 4.7.1, GDScript, 2D open-map combat prototype. The former generated room dungeon has been replaced on branch `codex/world-map-encounters`. The .NET assembly setting exists but gameplay is GDScript.
+Godot 4.7.1, GDScript, 2D open-map combat prototype. The open map and XP-based skill progression are part of `master` as of `9f52d84`. They replace the generated room dungeon and key/chest rewards. The .NET assembly setting exists but gameplay is GDScript.
 
-The initial map is designed and implemented by Codex: 3840x3072 world units, nine resident 1280x1024 chunks, six authored encounter points, safe southwest spawn, southern/eastern route, central route and western reward detour. Existing environment PNG textures are reused. There are no room transitions or combat-locked corridors.
+The initial map is designed and implemented by Codex: 3840x3072 world units, nine resident 1280x1024 chunks, six authored encounter points, safe southwest spawn, southern/eastern route, central route and western ruins detour. Existing environment PNG textures are reused. There are no room transitions or combat-locked corridors.
 
 Direction: an open-map roguelike with MOBA-style combat, free route choice and XP-driven builds. The prototype still uses WASD, right-click attacks and slots 1-4. Difficulty and route pressure need playtesting.
 
@@ -82,14 +82,13 @@ The current host blocks some native executables in the default sandbox; Godot, G
 
 ## Documentation And Change Guidelines
 
-- `docs/WORLD_MAP_MIGRATION_PLAN.md`: architecture decisions, implemented scope, future phases and final legacy cleanup.
-- `docs/WORLD_MAP_TODO.md`: persistent checklist, validation results and remaining work.
-- `docs/ENCOUNTER_AUTHORING.md`: Inspector authoring workflow, exact fields, resource sharing and custom enemy contracts.
+- Optional local references: `docs/ROADMAP.md` contains provisional priorities and playtest questions. `docs/ENCOUNTER_AUTHORING.md` covers Inspector workflows, camp XP, resource sharing and custom enemies. These files may be absent in a fresh clone.
+- Keep stable behavior and verification commands here. Do not treat tentative design ideas as implemented features.
 - `docs/PROJECT_SNAPSHOT.md`: generated inventory, never edit by hand.
 - AGENTS.md opts this repository into project-context-maintainer. Read AGENTS, maintenance config, this file and the snapshot before architecture-sensitive work.
 - Update this context and regenerate the snapshot after structural/behavioral changes.
 - Preserve existing unrelated edits. No automatic commit/push.
-- Actual Git rules track PROJECT_CONTEXT.md and PROJECT_SNAPSHOT.md, while ignoring other docs/*.md and .codex/. The plan, TODO and authoring guide are local files and will not accompany commits unless the user changes that policy. AGENTS' older local-only wording does not fully match these current rules; this task did not alter tracking rules.
+- Git tracks `AGENTS.md`, `docs/PROJECT_CONTEXT.md` and `docs/PROJECT_SNAPSHOT.md`. Keep `.codex/`, plans, checklists and the authoring guide local. Put local Markdown files directly under `docs/` so the existing `/docs/*.md` ignore rule applies.
 - Do not manually edit Godot-generated .uid/.import files. Several existing files contain Unicode comments or BOMs; preserve encoding.
 
 ## Known Limitations

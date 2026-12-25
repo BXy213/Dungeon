@@ -5,7 +5,7 @@
 
 This repository has opted into `$project-context-maintainer`.
 
-These maintenance files are intentionally local and ignored by Git in this repository: `.codex/`, `AGENTS.md`, `docs/PROJECT_CONTEXT.md`, and `docs/PROJECT_SNAPSHOT.md`.
+Git tracks `AGENTS.md`, `docs/PROJECT_CONTEXT.md`, and `docs/PROJECT_SNAPSHOT.md`. The `.codex/` directory and other Markdown files directly under `docs/` are local and ignored. Keep plans and authoring notes local. Do not force-add them or change the ignore rules without an explicit request.
 
 At the start of any Codex session in this repository, automatically bootstrap project understanding before answering architecture-sensitive questions or making changes. Do not wait for the user to ask for this.
 
@@ -16,6 +16,8 @@ Bootstrap sequence:
 3. Read `docs/PROJECT_CONTEXT.md`.
 4. Read `docs/PROJECT_SNAPSHOT.md`.
 5. Use those docs as the project map, then inspect source files as needed for the task.
+
+For planning or encounter authoring, consult `docs/ROADMAP.md` or `docs/ENCOUNTER_AUTHORING.md` when present. Neither file is required in a fresh clone.
 
 When modifying source, config, scenes, resources, build files, or project structure:
 
