@@ -15,7 +15,7 @@ damage_multiplier = 1
 
 [resource]
 script = ExtResource("1")
-display_name = "South Road"
+display_name = "南路营地"
 threat_level = 1
 spawn_groups = Array[ExtResource("2")]([SubResource("Group_0")])
 reset_policy = 0

@@ -26,7 +26,7 @@ var state_manager: PlayerStateManager  # 状态管理器
 
 @onready var player_sprite: Sprite2D = $Sprite2D
 
-# charwalk.png uses columns for directions and rows for walk frames.
+# traveler_walk.png has one row per direction, four poses across.
 var walk_frame_index: int = WALK_IDLE_FRAME
 var walk_frame_timer: float = 0.0
 var facing_direction: int = WALK_DIRECTION_DOWN
@@ -75,7 +75,18 @@ func setup_walk_sprite() -> void:
 
 	player_sprite.hframes = WALK_FRAME_COUNT
 	player_sprite.vframes = WALK_FRAME_COUNT
-	player_sprite.frame_coords = Vector2i(facing_direction, WALK_IDLE_FRAME)
+	player_sprite.frame_coords = Vector2i(WALK_IDLE_FRAME, facing_direction)
+
+func _draw() -> void:
+	draw_set_transform(Vector2(0, 21), 0, Vector2(1, .38))
+	draw_circle(Vector2.ZERO, 25, Color("25405280"))
+	draw_arc(Vector2.ZERO, 25, 0, TAU, 48, Color("284a5d"), 4, true)
+	draw_arc(Vector2.ZERO, 25, 0, TAU, 48, Color("83f4eb"), 2, true)
+
+# The death panel pauses immediately. Avoid starting a shrink/fade tween that
+# would run on the newly respawned traveler when the panel closes.
+func play_death_effect() -> void:
+	modulate = Color("c5c6d0")
 
 func setup_state_manager() -> void:
 	"""设置玩家状态管理器"""
@@ -138,7 +149,8 @@ func update_walk_animation(delta: float, input_vector: Vector2) -> void:
 	if input_vector == Vector2.ZERO:
 		walk_frame_timer = 0.0
 		walk_frame_index = WALK_IDLE_FRAME
-		player_sprite.frame_coords = Vector2i(facing_direction, WALK_IDLE_FRAME)
+		player_sprite.flip_h = false
+		player_sprite.frame_coords = Vector2i(WALK_IDLE_FRAME, facing_direction)
 		return
 
 	update_facing_direction(input_vector)
@@ -149,7 +161,8 @@ func update_walk_animation(delta: float, input_vector: Vector2) -> void:
 		walk_frame_timer -= frame_time
 		walk_frame_index = (walk_frame_index + 1) % WALK_FRAME_COUNT
 
-	player_sprite.frame_coords = Vector2i(facing_direction, walk_frame_index)
+	player_sprite.frame_coords = Vector2i(walk_frame_index, facing_direction)
+	player_sprite.flip_h = walk_frame_index == 3 and facing_direction in [WALK_DIRECTION_UP, WALK_DIRECTION_DOWN]
 
 func update_facing_direction(input_vector: Vector2) -> void:
 	if abs(input_vector.x) > abs(input_vector.y):

@@ -25,7 +25,7 @@ damage_multiplier = 1
 
 [resource]
 script = ExtResource("1")
-display_name = "Crossroads"
+display_name = "十字路口"
 threat_level = 2
 spawn_groups = Array[ExtResource("2")]([SubResource("Group_0"), SubResource("Group_1")])
 reset_policy = 0

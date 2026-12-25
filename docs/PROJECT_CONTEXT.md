@@ -6,13 +6,14 @@ Human-maintained handoff for this repository. Read alongside the generated `PROJ
 
 Godot 4.7.1, GDScript, 2D open-map combat prototype. The open map and XP-based skill progression are part of `master` as of `9f52d84`. They replace the generated room dungeon and key/chest rewards. The .NET assembly setting exists but gameplay is GDScript.
 
-The initial map is designed and implemented by Codex: 3840x3072 world units, nine resident 1280x1024 chunks, six authored encounter points, safe southwest spawn, southern/eastern route, central route and western ruins detour. Existing environment PNG textures are reused. There are no room transitions or combat-locked corridors.
+The 晴风草甸 map in 边境遗迹 spans 3840x3072 world units with nine resident 1280x1024 chunks, six authored encounter points, safe southwest spawn, southern/eastern route, central route and western ruins detour. There are no room transitions or combat-locked corridors.
 
 Direction: an open-map roguelike with MOBA-style combat, free route choice and XP-driven builds. The prototype still uses WASD, right-click attacks and slots 1-4. Difficulty and route pressure need playtesting.
 
 ## Entrypoints And Runtime Flow
 
 - `project.godot` starts `Scenes/MainScene.tscn`; Start loads `Scenes/GameScene.tscn`.
+- The main menu uses a transparent stone wordmark in `VBoxContainer/Title` (TextureRect). Its default texture is `art/ruins_title_en.png` (Ruins). Assign `art/ruins_title_zh.png` (边境遗迹) to the same Texture property for the Chinese variant. Both images use a 3:1 aspect ratio.
 - `Scenes/WorldTestScene.tscn` inherits GameScene for direct F6 testing. F5 follows the menu.
 - GameScene composes Player, WorldManager/WorldMap, SkillEffects, SkillIndicator, UI/UIManager and GameManager.
 - WorldMap builds authored terrain in the editor and at runtime. WorldManager builds AStarGrid2D navigation, registers placed encounters, assigns the safe spawn and whole-map camera bounds.
@@ -23,7 +24,8 @@ Direction: an open-map roguelike with MOBA-style combat, free route choice and X
 ## World Responsibilities
 
 - `scripts/world/WorldLayout.gd`: fixed dimensions, spawn, rock-shelf obstacle rectangles and three authored roads. Terrain and navigation derive from the same layout.
-- `WorldMap.gd`: nine terrain chunks, textured roads, StaticBody2D world obstacles and editor preview. Not procedural level generation.
+- `WorldMap.gd` builds nine terrain chunks, StaticBody2D world obstacles and the editor preview. It rasterizes a shared distance field from roads, spawn and placed encounter centers at load time. The `art/environment/meadow.gdshader` canvas shader blends grass and dirt in world coordinates across chunk seams.
+- `MeadowScenery.gd` draws the forest perimeter, limestone terraces, flowers, tents and flags from the prop atlas using a local fixed seed. These decorations have no collision. Only layout obstacles block movement. Reload the scene to rebuild scenery after repositioning encounter points.
 - `WorldManager.gd`: world orchestration, 64-unit AStarGrid2D with obstacle clearance, reachable spawn positions, safe blink landing positions, camera bounds, kill counts, kill/clear XP, final objective signal and UI queries.
 - `EncounterConfig.gd`: reusable Resource for name, threat, roster, activation/leash/reset radii, reset policy, clear XP and final objective flag.
 - `EncounterSpawnGroup.gd`: typed Resource for group ID, factory type or custom PackedScene, count, offsets, spread and health/damage multipliers.
@@ -36,13 +38,14 @@ Configuration lives in `resources/encounters/*.tres`; point placement lives in `
 ## Combat And Reused Systems
 
 - `CharacterBase.gd`: common character stats, combat and BuffSystem integration.
-- `PlayerCharacter.gd`: input, movement/basic attacks, skills, XP, levels, death/respawn and walk-sheet animation.
+- `PlayerCharacter.gd` handles input, movement/basic attacks, skills, XP, levels and death/respawn. The four rows in `art/traveler_walk.png` face down, left, up and right, each with four poses. Sprite scale is independent of the player collision box.
 - `EnemyCharacter.gd`: encounter ownership, home/return behavior, collision-aware navigation, XP value and feedback. Subclasses call the base physics method then gate their own AI with `can_process_enemy_ai()`; timers must honor the same gate.
 - `scripts/enemies/`: melee, ranged, elite, boss, healer, bomber and splitter variants. Boss/splitter request reinforcements through their encounter. Healers do not heal neighboring encounters or returning enemies.
 - `scripts/factories/EnemyFactory.gd`: factory for eight canonical string IDs. Legacy room IDs, integer mappings and room-specific static constructors were removed.
 - `SkillManager.gd`: rolls up to three unique unlearned entries from `registries/SkillRegistry.gd`, auto-equips into four slots, stores overflow in the library. Slots reference the learned `SkillBase` instances. Cooldowns start only on cast and survive re-equipping. Blink delegates landing validation to WorldManager.
 - `SkillEffect.gd`: shared effects/projectiles. World blocking is determined by StaticBody2D world collision layer, not legacy RoomWall names. Existing intentional piercing skills retain their behavior.
-- `UIManager.gd`: skill/status HUD, B-key library, pause input and `WorldHUD` refresh; refreshes immediately on panel changes. `FloatingLabel` draws combat text below the HUD.
+- `UIManager.gd` handles the skill/status HUD, B-key library, pause input and `WorldHUD` refresh. `SkillButton.gd` renders each quick slot including targeting, affordability and cooldown. `FloatingLabel` draws combat text below the HUD.
+- `scripts/ui/UIStyleFactory.gd` supplies the shared meadow theme and maps skill IDs to `art/skill_icons.png` in atlas order. Keep the ID list aligned with the art when adding skills. The main and help menus share `art/environment/frontier.png`.
 
 ## State And Gameplay Contracts
 
@@ -69,14 +72,15 @@ Commands below use `godot` as an alias for that executable:
 godot --editor --path .
 godot --headless --editor --path . --import --quit
 godot --headless --path . --script tests/world_integration.gd
+godot --path . --script tests/world_visual.gd --rendering-method forward_plus --resolution 1280x720
 godot --path . --script tests/world_visual.gd --rendering-method gl_compatibility --resolution 1280x720
 godot --path . --script tests/world_visual.gd --rendering-method gl_compatibility --resolution 1024x576
 python "C:/Users/yangbo.ran/.codex/skills/project-context-maintainer/scripts/update_project_snapshot.py" --project .
 ```
 
-Integration tests cover 165 assertions including world navigation, activation, retreat, reset policies, per-member XP, queued skill choices, the exhausted pool, swapping, cooldowns, paused effects, custom PackedScene, summons/splits, final victory, death, restart and menu navigation.
+Integration tests cover 187 assertions including directional walk frames, skill icon coverage, world navigation, activation, retreat, reset policies, per-member XP, queued skill choices, the exhausted pool, swapping, cooldowns, paused effects, custom PackedScene, summons/splits, final victory, death, restart and menu navigation.
 
-Visual checks write screenshots under ignored `.godot/world-qa/` and sample canvas colors. They click a skill via viewport mouse events and verify that combat resumes. The screenshots were visually inspected at 1280x720 and 1024x576. Gameplay balance and long-duration performance are not proven by these tests.
+Visual checks write ten screenshots under ignored `.godot/world-qa/` and sample canvas colors. They click a level-up choice, check that combat resumes, fill the library, select a targeting skill and exercise the menu and help screens. The aiming capture fixes the reticle position after selection. Review screenshots at 1280x720 and 1024x576. Gameplay balance and long-duration performance still require playtesting.
 
 The current host blocks some native executables in the default sandbox; Godot, Git and Python commands may need tool approval. Do not interpret that as a project parse error.
 

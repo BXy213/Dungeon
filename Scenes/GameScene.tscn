@@ -7,24 +7,7 @@
 [ext_resource type="PackedScene" uid="uid://bxrw8pd2qmqsr" path="res://Scenes/SkillIndicator.tscn" id="4_skill_indicator"]
 [ext_resource type="Script" uid="uid://de4m8x0728qp4" path="res://scripts/GameManager.gd" id="5_game_manager"]
 
-[sub_resource type="GDScript" id="GDScript_skill_overlay"]
-script/source = "extends ColorRect
-
-var skill_ready_color = Color(1, 1, 1, 0.2)  # 技能就绪时的亮色叠加
-var skill_cooldown_color = Color(0, 0, 0, 0.6)  # 技能冷却时的暗色叠加
-var skill_disabled_color = Color(0, 0, 0, 0.8)  # 技能禁用时的更暗叠加
-
-func set_skill_state(state: String):
-	match state:
-		\"ready\":
-			color = skill_ready_color
-		\"cooldown\":
-			color = skill_cooldown_color  
-		\"disabled\":
-			color = skill_disabled_color
-		\"normal\":
-			color = Color(0, 0, 0, 0)
-"
+[ext_resource type="Script" path="res://scripts/SkillButton.gd" id="7_slot"]
 
 [node name="GameScene" type="Node2D"]
 
@@ -58,12 +41,13 @@ anchor_top = 1.0
 anchor_bottom = 1.0
 offset_left = 20.0
 offset_top = -120.0
-offset_right = 1060.0
+offset_right = 884.0
 offset_bottom = -20.0
 grow_vertical = 0
+theme_override_constants/separation = 112
 
 [node name="StatusPanel" type="Panel" parent="UI/UIManager/BottomPanel"]
-custom_minimum_size = Vector2(320, 100)
+custom_minimum_size = Vector2(264, 100)
 layout_mode = 2
 size_flags_horizontal = 0
 
@@ -157,7 +141,7 @@ offset_left = 10.0
 offset_top = 74.0
 offset_right = 160.0
 offset_bottom = 96.0
-theme_override_colors/font_color = Color(1, 1, 0.6, 1)
+theme_override_colors/font_color = Color(0.12, 0.32, 0.3, 1)
 theme_override_font_sizes/font_size = 16
 text = "等级 1"
 
@@ -165,269 +149,69 @@ text = "等级 1"
 layout_mode = 1
 offset_left = 170.0
 offset_top = 5.0
-offset_right = 310.0
+offset_right = 254.0
 offset_bottom = 95.0
+theme_override_constants/separation = 9
 
 [node name="AttackLabel" type="Label" parent="UI/UIManager/BottomPanel/StatusPanel/PlayerStats"]
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.8, 0.6, 1)
+theme_override_colors/font_color = Color(0.62, 0.25, 0.15, 1)
 theme_override_font_sizes/font_size = 13
 text = "攻击: 25"
 
 [node name="DefenseLabel" type="Label" parent="UI/UIManager/BottomPanel/StatusPanel/PlayerStats"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.6, 0.8, 1, 1)
+theme_override_colors/font_color = Color(0.14, 0.33, 0.52, 1)
 theme_override_font_sizes/font_size = 13
 text = "防御: 0"
 
 [node name="SpeedLabel" type="Label" parent="UI/UIManager/BottomPanel/StatusPanel/PlayerStats"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.6, 1, 0.6, 1)
+theme_override_colors/font_color = Color(0.1, 0.4, 0.33, 1)
 theme_override_font_sizes/font_size = 13
 text = "速度: 200"
 
 [node name="SkillBar" type="HBoxContainer" parent="UI/UIManager/BottomPanel"]
+custom_minimum_size = Vector2(0, 80)
 layout_mode = 2
 size_flags_horizontal = 3
+size_flags_vertical = 8
+theme_override_constants/separation = 10
 
 [node name="Skill1" type="Button" parent="UI/UIManager/BottomPanel/SkillBar"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
-
-[node name="StateOverlay" type="ColorRect" parent="UI/UIManager/BottomPanel/SkillBar/Skill1"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-color = Color(0, 0, 0, 0)
-script = SubResource("GDScript_skill_overlay")
-
-[node name="Label" type="Label" parent="UI/UIManager/BottomPanel/SkillBar/Skill1"]
-layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -25.0
-offset_top = -8.0
-offset_right = 25.0
-offset_bottom = 8.0
-grow_horizontal = 2
-grow_vertical = 2
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="CooldownLabel" type="Label" parent="UI/UIManager/BottomPanel/SkillBar/Skill1"]
-layout_mode = 1
-anchors_preset = 3
-anchor_left = 1.0
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = -20.0
-offset_top = -15.0
-grow_horizontal = 0
-grow_vertical = 0
-horizontal_alignment = 2
-
-[node name="ManaCostLabel" type="Label" parent="UI/UIManager/BottomPanel/SkillBar/Skill1"]
-layout_mode = 1
-anchors_preset = 1
-anchor_left = 1.0
-anchor_right = 1.0
-offset_left = -25.0
-offset_top = 5.0
-offset_right = -5.0
-offset_bottom = 18.0
-grow_horizontal = 0
-horizontal_alignment = 2
+script = ExtResource("7_slot")
 
 [node name="Skill2" type="Button" parent="UI/UIManager/BottomPanel/SkillBar"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
-
-[node name="StateOverlay" type="ColorRect" parent="UI/UIManager/BottomPanel/SkillBar/Skill2"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-color = Color(0, 0, 0, 0)
-script = SubResource("GDScript_skill_overlay")
-
-[node name="Label" type="Label" parent="UI/UIManager/BottomPanel/SkillBar/Skill2"]
-layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -25.0
-offset_top = -8.0
-offset_right = 25.0
-offset_bottom = 8.0
-grow_horizontal = 2
-grow_vertical = 2
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="CooldownLabel" type="Label" parent="UI/UIManager/BottomPanel/SkillBar/Skill2"]
-layout_mode = 1
-anchors_preset = 3
-anchor_left = 1.0
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = -20.0
-offset_top = -15.0
-grow_horizontal = 0
-grow_vertical = 0
-horizontal_alignment = 2
-
-[node name="ManaCostLabel" type="Label" parent="UI/UIManager/BottomPanel/SkillBar/Skill2"]
-layout_mode = 1
-anchors_preset = 1
-anchor_left = 1.0
-anchor_right = 1.0
-offset_left = -25.0
-offset_top = 5.0
-offset_right = -5.0
-offset_bottom = 18.0
-grow_horizontal = 0
-horizontal_alignment = 2
+script = ExtResource("7_slot")
 
 [node name="Skill3" type="Button" parent="UI/UIManager/BottomPanel/SkillBar"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
-
-[node name="StateOverlay" type="ColorRect" parent="UI/UIManager/BottomPanel/SkillBar/Skill3"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-color = Color(0, 0, 0, 0)
-script = SubResource("GDScript_skill_overlay")
-
-[node name="Label" type="Label" parent="UI/UIManager/BottomPanel/SkillBar/Skill3"]
-layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -25.0
-offset_top = -8.0
-offset_right = 25.0
-offset_bottom = 8.0
-grow_horizontal = 2
-grow_vertical = 2
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="CooldownLabel" type="Label" parent="UI/UIManager/BottomPanel/SkillBar/Skill3"]
-layout_mode = 1
-anchors_preset = 3
-anchor_left = 1.0
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = -20.0
-offset_top = -15.0
-grow_horizontal = 0
-grow_vertical = 0
-horizontal_alignment = 2
-
-[node name="ManaCostLabel" type="Label" parent="UI/UIManager/BottomPanel/SkillBar/Skill3"]
-layout_mode = 1
-anchors_preset = 1
-anchor_left = 1.0
-anchor_right = 1.0
-offset_left = -25.0
-offset_top = 5.0
-offset_right = -5.0
-offset_bottom = 18.0
-grow_horizontal = 0
-horizontal_alignment = 2
+script = ExtResource("7_slot")
 
 [node name="Skill4" type="Button" parent="UI/UIManager/BottomPanel/SkillBar"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
-
-[node name="StateOverlay" type="ColorRect" parent="UI/UIManager/BottomPanel/SkillBar/Skill4"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-color = Color(0, 0, 0, 0)
-script = SubResource("GDScript_skill_overlay")
-
-[node name="Label" type="Label" parent="UI/UIManager/BottomPanel/SkillBar/Skill4"]
-layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -25.0
-offset_top = -8.0
-offset_right = 25.0
-offset_bottom = 8.0
-grow_horizontal = 2
-grow_vertical = 2
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="CooldownLabel" type="Label" parent="UI/UIManager/BottomPanel/SkillBar/Skill4"]
-layout_mode = 1
-anchors_preset = 3
-anchor_left = 1.0
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = -20.0
-offset_top = -15.0
-grow_horizontal = 0
-grow_vertical = 0
-horizontal_alignment = 2
-
-[node name="ManaCostLabel" type="Label" parent="UI/UIManager/BottomPanel/SkillBar/Skill4"]
-layout_mode = 1
-anchors_preset = 1
-anchor_left = 1.0
-anchor_right = 1.0
-offset_left = -25.0
-offset_top = 5.0
-offset_right = -5.0
-offset_bottom = 18.0
-grow_horizontal = 0
-horizontal_alignment = 2
+script = ExtResource("7_slot")
 
 [node name="PauseButton" type="Button" parent="UI/UIManager"]
 layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -60.0
-offset_top = 10.0
-offset_right = -10.0
-offset_bottom = 60.0
-text = "暂停"
+offset_left = -130.0
+offset_top = 18.0
+offset_right = -20.0
+offset_bottom = 56.0
+text = "暂停   Esc"
 
 [node name="RunPanel" type="ColorRect" parent="UI"]
 process_mode = 2
@@ -437,7 +221,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.01, 0.02, 0.03, 0.65)
+color = Color(0.08, 0.22, 0.23, 0.42)
 
 [node name="Center" type="CenterContainer" parent="UI/RunPanel"]
 layout_mode = 1
@@ -457,7 +241,6 @@ theme_override_constants/separation = 14
 
 [node name="Title" type="Label" parent="UI/RunPanel/Center/Panel/Content"]
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.84, 0.52, 1)
 theme_override_font_sizes/font_size = 26
 horizontal_alignment = 1
 

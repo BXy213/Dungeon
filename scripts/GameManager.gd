@@ -19,9 +19,11 @@ func _enter_tree() -> void:
 	DebugLog.configure(enable_verbose_logs, DebugLog.level_from_name(verbose_log_level))
 
 func _ready() -> void:
-	var style := UIStyleFactory.create_panel_style(Color("17221f"), Color("ad965c"), 2, 8)
+	panel.theme = UIStyleFactory.meadow_theme()
+	var style := UIStyleFactory.frame()
 	style.set_content_margin_all(24)
 	content.get_parent().add_theme_stylebox_override("panel", style)
+	UIStyleFactory.primary(actions.get_node("Continue"))
 	player.player_leveled_up.connect(_on_level_up)
 	player.character_died.connect(_on_player_died)
 	world.final_objective_cleared.connect(_on_victory)
@@ -72,7 +74,18 @@ func _offer_skills() -> void:
 		var button := Button.new()
 		button.custom_minimum_size = Vector2(460, 72)
 		button.text = "%s    %d MP    %.1f 秒冷却\n%s" % [skill.skill_name, skill.mana_cost, skill.cooldown, skill.description]
-		button.add_theme_color_override("font_color", skill.skill_color.lightened(0.55))
+		button.icon = UIStyleFactory.skill_icon(skill.skill_id)
+		button.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		button.add_theme_constant_override("icon_max_width", 45)
+		button.add_theme_constant_override("h_separation", 18)
+		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		for state in ["normal", "hover", "pressed"]:
+			var style := panel.theme.get_stylebox(state, "Button").duplicate() as StyleBoxFlat
+			if state == "normal":
+				style.bg_color = Color("fffdf2")
+				style.border_color = Color("dbbd86")
+			style.content_margin_left = 16
+			button.add_theme_stylebox_override(state, style)
 		button.pressed.connect(_learn_skill.bind(skill))
 		choices.add_child(button)
 

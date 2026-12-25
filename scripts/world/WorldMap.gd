@@ -2,9 +2,9 @@
 extends Node2D
 
 const Layout = preload("res://scripts/world/WorldLayout.gd")
-const FLOOR = preload("res://art/environment/dungeon_floor_stone.png")
-const WALL = preload("res://art/environment/dungeon_wall_stone.png")
-const ROCK = preload("res://art/environment/dungeon_obstacle_rubble.png")
+const Scenery = preload("res://scripts/world/MeadowScenery.gd")
+const GROUND = preload("res://art/environment/meadow.gdshader")
+const MASK_STEP := 8
 
 func _ready() -> void:
 	build_map()
@@ -15,32 +15,39 @@ func build_map() -> void:
 	var terrain := Node2D.new()
 	terrain.name = "Terrain"
 	add_child(terrain)
-	var colors := [Color("879782"), Color("a6ad9c"), Color("9a9292"), Color("7c9483"), Color("8b9f9a"), Color("a0a6a3"), Color("819f87"), Color("a1ad94"), Color("8da6a2")]
+	var mask := Image.create_empty(int(Layout.MAP_SIZE.x / MASK_STEP), int(Layout.MAP_SIZE.y / MASK_STEP), false, Image.FORMAT_R8)
+	mask.fill(Color.WHITE)
+	for road in Layout.roads():
+		for i in range(road.size() - 1):
+			_paint_trail(mask, road[i], road[i + 1], 62)
+	_paint_trail(mask, Layout.SPAWN, Layout.SPAWN, 136)
+	var scenery := Scenery.new()
+	for point in $Encounters.get_children():
+		if point is EncounterPoint:
+			_paint_trail(mask, point.position, point.position, 115)
+			if point.config:
+				scenery.camps[point.position] = point.config.is_final_objective
+
+	var ground := ShaderMaterial.new()
+	ground.shader = GROUND
+	ground.set_shader_parameter("grass", preload("res://art/environment/meadow_grass.png"))
+	ground.set_shader_parameter("path", preload("res://art/environment/meadow_path.png"))
+	ground.set_shader_parameter("trail_field", ImageTexture.create_from_image(mask))
+	ground.set_shader_parameter("map_size", Layout.MAP_SIZE)
 	for y in range(3):
 		for x in range(3):
-			var chunk := Node2D.new()
+			var chunk := ColorRect.new()
 			chunk.name = "Chunk_%d_%d" % [x, y]
 			chunk.position = Vector2(x, y) * Layout.CHUNK_SIZE
+			chunk.size = Layout.CHUNK_SIZE
+			chunk.material = ground
+			chunk.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			chunk.z_index = -20
 			terrain.add_child(chunk)
-			_surface(chunk, Rect2(Vector2.ZERO, Layout.CHUNK_SIZE), FLOOR, colors[y * 3 + x], -20)
-	for points in Layout.roads():
-		var edge := Line2D.new()
-		edge.points = points
-		edge.width = 160
-		edge.default_color = Color("626e68")
-		edge.joint_mode = Line2D.LINE_JOINT_ROUND
-		edge.z_index = -18
-		terrain.add_child(edge)
-		var road := Line2D.new()
-		road.points = points
-		road.width = 130
-		road.default_color = Color("b7bfb3")
-		road.texture = FLOOR
-		road.texture_mode = Line2D.LINE_TEXTURE_TILE
-		road.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
-		road.joint_mode = Line2D.LINE_JOINT_ROUND
-		road.z_index = -17
-		terrain.add_child(road)
+	scenery.name = "MeadowScenery"
+	scenery.z_index = -10
+	scenery.trails = mask
+	terrain.add_child(scenery)
 	for rect in Layout.obstacles():
 		var body := StaticBody2D.new()
 		body.position = rect.position
@@ -53,23 +60,18 @@ func build_map() -> void:
 		shape.shape = box
 		shape.position = rect.size * 0.5
 		body.add_child(shape)
-		_surface(body, Rect2(Vector2.ZERO, rect.size), WALL, Color("71807c"), -8)
-		for x in range(48, int(rect.size.x), 120):
-			var rubble := Sprite2D.new()
-			rubble.texture = ROCK
-			rubble.position = Vector2(x, rect.size.y * 0.5)
-			rubble.modulate = Color("b3bdac")
-			rubble.z_index = -7
-			body.add_child(rubble)
 
-func _surface(parent: Node, rect: Rect2, texture: Texture2D, color: Color, depth: int) -> void:
-	var surface := TextureRect.new()
-	surface.texture = texture
-	surface.position = rect.position
-	surface.size = rect.size
-	surface.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	surface.stretch_mode = TextureRect.STRETCH_TILE
-	surface.modulate = color
-	surface.z_index = depth
-	surface.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	parent.add_child(surface)
+## Signed distance, encoded over +/-64 units. Min blends junctions and clearings
+## without drawing overlapping road edges or regenerating paths per chunk.
+func _paint_trail(mask: Image, a: Vector2, b: Vector2, radius: float) -> void:
+	var bounds := Rect2(a, Vector2.ZERO).expand(b).grow(radius + 64)
+	var step := Vector2.ONE * MASK_STEP
+	var first := Vector2i((bounds.position / step).floor()).max(Vector2i.ZERO)
+	var last := Vector2i((bounds.end / step).ceil()).min(mask.get_size())
+	for y in range(first.y, last.y):
+		for x in range(first.x, last.x):
+			var p := (Vector2(x, y) + Vector2(0.5, 0.5)) * step
+			var nearest := a if a == b else Geometry2D.get_closest_point_to_segment(p, a, b)
+			var field := (p.distance_to(nearest) - radius) / 128.0 + 0.5
+			if field < mask.get_pixel(x, y).r:
+				mask.set_pixel(x, y, Color(maxf(field, 0), 0, 0))

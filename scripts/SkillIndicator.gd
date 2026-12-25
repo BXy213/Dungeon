@@ -187,7 +187,8 @@ func _draw() -> void:
 		
 		# 绘制射程圆圈
 		draw_circle(player_screen_pos, skill_range, range_color)
-		draw_arc(player_screen_pos, skill_range, 0, TAU, 64, range_border_color, 2.0)
+		draw_arc(player_screen_pos, skill_range, 0, TAU, 96, Color("19334299"), 4.0, true)
+		draw_arc(player_screen_pos, skill_range, 0, TAU, 96, range_border_color, 2.0, true)
 	
 	# 🎯 精准射击特殊处理 - 不绘制AOE范围圆圈，只有瞄准镜和敌人高亮
 	if skill_type == "targeted":
@@ -199,6 +200,7 @@ func _draw() -> void:
 		
 		# 绘制瞄准镜
 		var scope_radius = 12.0
+		draw_arc(Vector2.ZERO, scope_radius, 0, TAU, 32, Color("193342cc"), 5, true)
 		draw_arc(Vector2.ZERO, scope_radius, 0, TAU, 32, scope_color, 2.0)
 		draw_line(Vector2(-scope_radius * 1.5, 0), Vector2(-scope_radius, 0), scope_color, 2.0)
 		draw_line(Vector2(scope_radius, 0), Vector2(scope_radius * 1.5, 0), scope_color, 2.0)
@@ -216,6 +218,7 @@ func _draw() -> void:
 		
 		# 绘制范围边框
 		var border_color = Color(skill_color.r, skill_color.g, skill_color.b, 0.8)
+		draw_arc(Vector2.ZERO, skill_radius, 0, TAU, 64, Color("193342cc"), 5.0, true)
 		draw_arc(Vector2.ZERO, skill_radius, 0, TAU, 64, border_color, 3.0)
 		
 		# 在中心绘制爆炸图标
@@ -231,6 +234,8 @@ func _draw() -> void:
 	# 绘制目标指示器（准心）
 	var target_color = Color(skill_color.r, skill_color.g, skill_color.b, 1.0 if in_range else 0.5)
 	var cross_size = 15.0
+	draw_line(Vector2(-cross_size, 0), Vector2(cross_size, 0), Color("193342cc"), 6)
+	draw_line(Vector2(0, -cross_size), Vector2(0, cross_size), Color("193342cc"), 6)
 	draw_line(Vector2(-cross_size, 0), Vector2(cross_size, 0), target_color, 3.0)
 	draw_line(Vector2(0, -cross_size), Vector2(0, cross_size), target_color, 3.0)
 	draw_circle(Vector2.ZERO, 4.0, target_color)

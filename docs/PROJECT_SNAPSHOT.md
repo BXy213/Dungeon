@@ -4,11 +4,11 @@
 
 ## Metadata
 
-- Generated: 2026-12-25 07:35:21 UTC
+- Generated: 2026-12-25 08:31:49 UTC
 - Root: `Godot exp`
 - Detected project types: Godot
 - Git branch: `master`
-- Git commit: `9f52d84`
+- Git commit: `a6b4051`
 
 ## Important Files
 
@@ -19,11 +19,11 @@
 ## Directory Overview
 
 - `.codex/` - 3 files
-- `art/` - 22 files
-- `docs/` - 4 files
+- `art/` - 32 files
+- `docs/` - 5 files
 - `resources/` - 6 files
 - `Scenes/` - 12 files
-- `scripts/` - 53 files
+- `scripts/` - 54 files
 - `tests/` - 2 files
 - `.editorconfig`
 - `.gitattributes`
@@ -40,13 +40,14 @@
 
 | Extension | Type | Count |
 | --- | --- | ---: |
-| `.gd` | GDScript | 57 |
-| `.png` |  | 21 |
+| `.gd` | GDScript | 58 |
+| `.png` |  | 30 |
 | `.tscn` | Godot Scene | 13 |
-| `.md` | Markdown | 7 |
+| `.md` | Markdown | 8 |
 | `.tres` | Godot Resource | 6 |
 | `[no extension]` |  | 3 |
 | `.json` | JSON | 1 |
+| `.gdshader` |  | 1 |
 | `.webp` |  | 1 |
 | `.cfg` |  | 1 |
 | `.svg` |  | 1 |
@@ -91,11 +92,11 @@
 - `scripts/GameManager.gd` - extends `Node`; exports `enable_verbose_logs`, `verbose_log_level`; funcs `_enter_tree`, `_ready`, `record_damage`, `_show_panel`, `pause_game`, `_on_player_died`, `_on_victory`, `_on_level_up`
 - `scripts/HelpMenu.gd` - extends `Control`; funcs `_ready`, `_on_back_button_pressed`
 - `scripts/MainMenu.gd` - extends `Control`; funcs `_ready`, `_on_start_button_pressed`, `_on_help_button_pressed`, `_on_quit_button_pressed`
-- `scripts/PlayerCharacter.gd` - signals `player_leveled_up`; exports `experience`, `level`; funcs `_init`, `post_ready_setup`, `setup_walk_sprite`, `setup_state_manager`, `_input`, `handle_movement`, `update_walk_animation`, `update_facing_direction`
+- `scripts/PlayerCharacter.gd` - signals `player_leveled_up`; exports `experience`, `level`; funcs `_init`, `post_ready_setup`, `setup_walk_sprite`, `_draw`, `play_death_effect`, `setup_state_manager`, `_input`, `handle_movement`
 - `scripts/PlayerStateManager.gd` - class `PlayerStateManager`; extends `Node`; signals `state_changed`, `skill_selected`, `skill_deselected`, `skill_cast_requested`; funcs `_init`, `find_skill_indicator`, `transition_to_state`, `try_select_skill`, `handle_auto_cast_skill`, `enter_skill_targeting_state`, `show_skill_indicator`, `cancel_skill_selection`
 - `scripts/registries/SkillRegistry.gd` - class `SkillRegistry`; extends `RefCounted`
 - `scripts/SkillBase.gd` - class `SkillBase`; extends `RefCounted`; exports `skill_id`, `skill_name`, `cooldown`, `mana_cost`, `max_range`; funcs `_init`, `can_cast`, `on_skill_selected`, `on_skill_deselected`, `cast_skill`, `execute_skill_effect`, `get_skill_indicator_info`, `get_cast_type_string`
-- `scripts/SkillButton.gd` - extends `Button`; funcs `_ready`, `initialize_references`, `_pressed`
+- `scripts/SkillButton.gd` - extends `Button`; funcs `_ready`, `set_skill`, `refresh`, `_draw`
 - `scripts/SkillEffect.gd` - extends `Area2D`; exports `speed`, `life_time`, `max_distance`; funcs `initialize`, `is_projectile_type`, `setup_projectile_skill`, `setup_directional_collision`, `update_rotation`, `setup_enemy_projectile`, `setup_instant`, `setup_heal`
 - `scripts/SkillIndicator.gd` - extends `Node2D`; funcs `_ready`, `show_indicator`, `hide_indicator`, `_process`, `_get_player`, `clamp_position_to_range`, `get_clamped_position`, `find_enemy_at_cursor`
 - `scripts/SkillManager.gd` - extends `Node`; signals `skills_changed`; exports `initial_skills`; funcs `_ready`, `roll_choices`, `learn_skill`, `swap_skill`, `get_skill_instance`
@@ -122,14 +123,15 @@
 - `scripts/world/EncounterConfig.gd` - class `EncounterConfig`; extends `Resource`; exports `display_name`, `threat_level`, `spawn_groups`, `activation_radius`, `leash_radius`; funcs `validate`
 - `scripts/world/EncounterPoint.gd` - class `EncounterPoint`; extends `Node2D`; signals `enemy_killed`, `completed`; exports `encounter_id`, `config`, `preview_radius`; funcs `_get_configuration_warnings`, `_ready`, `setup`, `update_encounter`, `activate`, `_spawn_member`, `_on_member_died`, `request_reinforcements`
 - `scripts/world/EncounterSpawnGroup.gd` - class `EncounterSpawnGroup`; extends `Resource`; exports `group_id`, `enemy_type`, `enemy_scene`, `count`, `spawn_offset`
+- `scripts/world/MeadowScenery.gd` - extends `Node2D`; funcs `_ready`, `_camp_petals`, `_draw`, `_pick`, `_prop`, `_wildflowers`, `_tree_line`, `_terrace`
 - `scripts/world/WorldHUD.gd` - extends `Control`; funcs `_ready`, `refresh`, `map_position`, `threat_color`, `_draw`
 - `scripts/world/WorldLayout.gd` - class `WorldLayout`; extends `RefCounted`
 - `scripts/world/WorldManager.gd` - extends `Node2D`; signals `final_objective_cleared`; funcs `_ready`, `_physics_process`, `respawn_player`, `build_navigation`, `cell_at`, `is_walkable`, `find_navigation_path`, `_nearest_navigation_cell`
-- `scripts/world/WorldMap.gd` - extends `Node2D`; funcs `_ready`, `build_map`, `_surface`
+- `scripts/world/WorldMap.gd` - extends `Node2D`; funcs `_ready`, `build_map`, `_paint_trail`
 - `scripts/world/WorldState.gd` - class `WorldState`; extends `RefCounted`; funcs `encounter`
 - `sprite_2d.gd` - extends `Sprite2D`; funcs `_ready`, `_process`, `_on_button_pressed`
 - `tests/world_integration.gd` - extends `SceneTree`; funcs `_initialize`, `check`, `frames`, `_run`, `_test_cross_chunk_combat`, `_choose_first`, `_test_level_choices`, `_test_navigation_and_blink`
-- `tests/world_visual.gd` - extends `SceneTree`; funcs `_initialize`, `_run`, `_capture`
+- `tests/world_visual.gd` - extends `SceneTree`; funcs `_initialize`, `_run`, `_click`, `_capture`
 
 ## Maintenance Notes
 

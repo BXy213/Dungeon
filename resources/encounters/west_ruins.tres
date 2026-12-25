@@ -35,7 +35,7 @@ damage_multiplier = 1
 
 [resource]
 script = ExtResource("1")
-display_name = "West Ruins"
+display_name = "西侧废墟"
 threat_level = 3
 spawn_groups = Array[ExtResource("2")]([SubResource("Group_0"), SubResource("Group_1"), SubResource("Group_2")])
 reset_policy = 0

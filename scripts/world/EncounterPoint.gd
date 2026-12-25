@@ -37,6 +37,7 @@ func _get_configuration_warnings() -> PackedStringArray:
 	return errors
 
 func _ready() -> void:
+	z_index = -1
 	queue_redraw()
 
 func setup(manager: Node, data: Dictionary) -> bool:
@@ -216,13 +217,22 @@ func _set_state(value: State) -> void:
 	queue_redraw()
 
 func _draw() -> void:
-	var color := Color("e5ae57")
+	var color := Color("a15a29b3")
 	if config != null and config.threat_level >= 4:
-		color = Color("dc7474")
+		color = Color("b63a35cf")
 	if state == State.CLEARED:
-		color = Color("7ac19a")
-	draw_arc(Vector2.ZERO, 56, 0, TAU, 32, color, 3, true)
-	draw_circle(Vector2.ZERO, 7, color)
+		color = Color("247a6cc9")
+	draw_circle(Vector2.ZERO, 52, Color("fff2c959"))
+	draw_arc(Vector2.ZERO, 46, 0, TAU, 64, color, 1.5, true)
+	for i in range(4):
+		var a := i * PI / 2.
+		draw_arc(Vector2.ZERO, 52, a + .11, a + PI / 2 - .11, 16, color, 3, true)
+		var dir := Vector2.from_angle(a)
+		var side := dir.orthogonal() * 5
+		draw_colored_polygon(PackedVector2Array([dir * 34, side, -side]), color)
+		draw_colored_polygon(PackedVector2Array([dir * 43, dir * 52 + side, dir * 61, dir * 52 - side]), color)
+	draw_circle(Vector2.ZERO, 9, color)
+	draw_circle(Vector2.ZERO, 5, Color("ffefb0"))
 	if Engine.is_editor_hint() and preview_radius and config != null:
 		draw_arc(Vector2.ZERO, config.activation_radius, 0, TAU, 64, Color(0.3, 0.9, 0.6, 0.5), 2)
 		draw_arc(Vector2.ZERO, config.leash_radius, 0, TAU, 64, Color(1, 0.6, 0.3, 0.5), 2)

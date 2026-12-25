@@ -367,26 +367,41 @@ func heal(amount: int) -> void:
 	# 更新血条（延迟执行，确保节点已创建）
 	call_deferred("update_health_bar")
 
+func _sprite_height() -> float:
+	if sprite is Sprite2D and sprite.texture:
+		return sprite.get_rect().size.y * absf(sprite.scale.y)
+	return 64.0
+
+func _draw() -> void:
+	var height := _sprite_height()
+	draw_set_transform(Vector2(1, height * .34), 0, Vector2(1, .32))
+	draw_circle(Vector2.ZERO, height * .42, Color("47384860"))
+
 func create_health_bar() -> void:
 	"""创建血条UI"""
 	health_bar = Control.new()
 	health_bar.name = "HealthBar"
-	health_bar.position = Vector2(-32, -45)
-	health_bar.size = Vector2(64, 10)
+	var height := _sprite_height()
+	health_bar.size = Vector2(clampf(height, 44, 80), 8)
+	health_bar.position = Vector2(-health_bar.size.x / 2, -height * .5 - 10)
+	health_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(health_bar)
 	
 	# 血条背景
 	var health_bg = ColorRect.new()
 	health_bg.name = "HealthBG"
-	health_bg.size = Vector2(64, 10)
-	health_bg.color = Color(0.2, 0.2, 0.2, 1.0)
+	health_bg.size = health_bar.size
+	health_bg.color = Color("462e36")
+	health_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	health_bar.add_child(health_bg)
 	
 	# 血条前景
 	health_fill = ColorRect.new()
 	health_fill.name = "HealthFill"
-	health_fill.size = Vector2(64, 10)
-	health_fill.color = Color.GREEN
+	health_fill.position = Vector2(2, 2)
+	health_fill.size = health_bar.size - Vector2(4, 4)
+	health_fill.color = Color("ff8572")
+	health_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	health_bar.add_child(health_fill)
 
 func update_health_bar() -> void:
@@ -396,12 +411,7 @@ func update_health_bar() -> void:
 		health_fill.scale.x = health_percent
 		
 		# 血条颜色变化
-		if health_percent > 0.6:
-			health_fill.color = Color.GREEN
-		elif health_percent > 0.3:
-			health_fill.color = Color.YELLOW
-		else:
-			health_fill.color = Color.RED
+		health_fill.color = Color("ff8572") if health_percent > 0.3 else Color("ff393d")
 
 ## ========== 敌人死亡系统 ==========
 

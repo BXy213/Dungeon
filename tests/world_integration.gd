@@ -41,6 +41,16 @@ func _run() -> void:
 	check(world.encounters.size() == 6, "six authored encounters")
 	check(scene.get_node("WorldManager/WorldMap/Terrain").get_child_count() >= 9, "nine terrain chunks")
 	check(player.global_position == WorldLayout.SPAWN, "safe spawn")
+	var directions := [Vector2.DOWN, Vector2.LEFT, Vector2.UP, Vector2.RIGHT]
+	for row in range(directions.size()):
+		var walking := true
+		for pose in [1, 2, 3, 0]:
+			player.update_walk_animation(.125, directions[row])
+			walking = walking and player.player_sprite.frame_coords == Vector2i(pose, row)
+		player.update_walk_animation(0, Vector2.ZERO)
+		check(walking and not player.player_sprite.flip_h, "traveler walk and idle row %d" % row)
+	for id in SkillRegistry.get_skill_ids():
+		check(UIStyleFactory.skill_icon(id) != null, "skill has an icon: " + id)
 	for point in world.encounters:
 		check(not world.find_navigation_path(WorldLayout.SPAWN, point.global_position).is_empty(), "reachable: " + str(point.encounter_id))
 		check(point.config.validate().is_empty(), "valid config: " + str(point.encounter_id))

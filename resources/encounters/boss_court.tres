@@ -15,7 +15,7 @@ damage_multiplier = 1.1
 
 [resource]
 script = ExtResource("1")
-display_name = "Crown Court"
+display_name = "王庭"
 threat_level = 6
 spawn_groups = Array[ExtResource("2")]([SubResource("Group_0")])
 reset_policy = 1

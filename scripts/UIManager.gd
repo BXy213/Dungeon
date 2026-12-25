@@ -16,6 +16,14 @@ var library := GridContainer.new()
 var ui_refresh_elapsed := 0.0
 
 func _ready() -> void:
+	theme = UIStyleFactory.meadow_theme()
+	for bar in [health_bar, mana_bar, exp_bar]:
+		var track: ColorRect = bar.get_parent()
+		track.color = Color("385356")
+	for label in [status.get_node("HealthBar/HealthLabel"), status.get_node("ManaBar/ManaLabel"), status.get_node("ExpBar/ExpLabel")]:
+		label.add_theme_color_override("font_color", Color.WHITE)
+	mana_bar.color = Color("276ea4")
+	exp_bar.color = Color("a7662c")
 	for i in range(skill_buttons.size()):
 		skill_buttons[i].pressed.connect(_on_skill_button_pressed.bind(i))
 	skill_manager.skills_changed.connect(_on_skills_changed)
@@ -60,38 +68,20 @@ func _on_skill_button_pressed(slot: int) -> void:
 
 func _on_skills_changed() -> void:
 	for i in range(skill_buttons.size()):
-		var skill: SkillBase = skill_manager.get_skill_instance(i)
-		var button: Button = skill_buttons[i]
-		button.get_node("Label").text = "%d. %s" % [i + 1, skill.skill_name if skill else "暂无技能"]
-		button.modulate = skill.skill_color if skill else Color.GRAY
-		button.get_node("ManaCostLabel").text = "%dMP" % skill.mana_cost if skill else ""
-		button.tooltip_text = skill.description if skill else ""
+		skill_buttons[i].set_skill(skill_manager.get_skill_instance(i))
 	update_skill_ui()
 	if skill_swap_panel.visible:
 		refresh_skill_swap_panel()
 
 func update_skill_ui() -> void:
 	for i in range(skill_buttons.size()):
-		var skill: SkillBase = skill_manager.get_skill_instance(i)
-		var button: Button = skill_buttons[i]
-		var remaining := skill.get_cooldown_remaining() if skill else 0.0
-		var affordable: bool = skill != null and player.mana >= skill.mana_cost
-		button.disabled = not affordable or remaining > 0
-		button.get_node("CooldownLabel").text = "%.1fs" % remaining if remaining > 0 else ""
-		button.get_node("ManaCostLabel").modulate = Color.WHITE if affordable else Color.RED
-		var state := "normal"
-		if remaining > 0:
-			state = "cooldown"
-		elif not affordable:
-			state = "disabled"
-		elif player.state_manager and player.state_manager.get_selected_skill_slot() == i:
-			state = "ready"
-		button.get_node("StateOverlay").set_skill_state(state)
+		var targeting: bool = player.state_manager and player.state_manager.get_selected_skill_slot() == i
+		skill_buttons[i].refresh(player.mana, targeting)
 
 func update_player_status_ui() -> void:
 	var hp := clampf(float(player.health) / maxi(1, player.max_health), 0, 1)
 	health_bar.scale.x = hp
-	health_bar.color = Color("146e42") if hp > 0.6 else (Color("935d0d") if hp > 0.3 else Color("ac3030"))
+	health_bar.color = Color("178067") if hp > 0.6 else (Color("935d0d") if hp > 0.3 else Color("ac3030"))
 	mana_bar.scale.x = clampf(float(player.mana) / maxi(1, player.max_mana), 0, 1)
 	exp_bar.scale.x = float(player.experience) / player.EXPERIENCE_PER_LEVEL
 	status.get_node("HealthBar/HealthLabel").text = "HP  %d / %d" % [player.health, player.max_health]
@@ -104,16 +94,16 @@ func update_player_status_ui() -> void:
 
 func create_skill_swap_ui() -> void:
 	var toggle := Button.new()
-	toggle.text = "技能\n调配"
-	toggle.size = Vector2(60, 60)
-	toggle.position = get_viewport_rect().size - Vector2(80, 80)
+	toggle.text = "技能调配   B"
+	UIStyleFactory.primary(toggle)
 	toggle.pressed.connect(_toggle_skill_swap)
 	add_child(toggle)
+	toggle.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	toggle.size = Vector2(142, 48)
+	toggle.position = size - toggle.size - Vector2(20, 20)
 
 	skill_swap_panel.size = Vector2(600, 390)
 	skill_swap_panel.position = (get_viewport_rect().size - skill_swap_panel.size) / 2
-	skill_swap_panel.add_theme_stylebox_override("panel",
-		UIStyleFactory.create_panel_style(Color("17221f"), Color("ad965c"), 2, 8))
 	skill_swap_panel.hide()
 	add_child(skill_swap_panel)
 
@@ -124,7 +114,8 @@ func create_skill_swap_ui() -> void:
 	skill_swap_panel.add_child(title)
 	var close := Button.new()
 	close.text = "关闭"
-	close.position = Vector2(520, 16)
+	close.size = Vector2(70, 34)
+	close.position = Vector2(510, 16)
 	close.pressed.connect(skill_swap_panel.hide)
 	skill_swap_panel.add_child(close)
 
@@ -137,6 +128,8 @@ func create_skill_swap_ui() -> void:
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	skill_swap_panel.add_child(scroll)
 	library.columns = 2
+	library.add_theme_constant_override("h_separation", 8)
+	library.add_theme_constant_override("v_separation", 8)
 	scroll.add_child(library)
 
 func _toggle_skill_swap() -> void:
@@ -161,6 +154,7 @@ func refresh_skill_swap_panel() -> void:
 		if skill:
 			label.text += "\n%d MP    %.1f 秒冷却" % [skill.mana_cost, skill.cooldown]
 			var remove := Button.new()
+			remove.custom_minimum_size.x = 60
 			remove.text = "卸下"
 			remove.pressed.connect(_equip.bind(i, null))
 			row.add_child(remove)
@@ -169,6 +163,10 @@ func refresh_skill_swap_panel() -> void:
 	for skill: SkillBase in skill_manager.owned_skills.values():
 		var button := Button.new()
 		button.custom_minimum_size = Vector2(133, 62)
+		button.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		button.icon = UIStyleFactory.skill_icon(skill.skill_id)
+		button.add_theme_constant_override("icon_max_width", 30)
+		button.add_theme_font_size_override("font_size", 13)
 		button.text = "%s\n%d MP   %.1f s" % [skill.skill_name, skill.mana_cost, skill.cooldown]
 		button.tooltip_text = skill.description
 		button.disabled = skill in skill_manager.active_skills
