@@ -12,12 +12,17 @@ const Constants = preload("res://scripts/core/GameConstants.gd")
 var encounter_owner: Node
 var encounter_member_id: String = ""
 var home_position: Vector2
-var encounter_returning := false
+var encounter_returning := false:
+	set(value):
+		encounter_returning = value
+		if foot_ring:
+			foot_ring.refresh()
 var world_path := PackedVector2Array()
 var path_refresh := 0.0
 
 var health_bar: Control = null
 var health_fill: ColorRect = null
+var foot_ring: EnemyFootRing
 
 func _init():
 	# 设置敌人基础属性（子类可重写）
@@ -42,6 +47,8 @@ func post_ready_setup() -> void:
 	
 	# 设置视觉效果（由子类实现）
 	setup_visuals()
+	foot_ring = EnemyFootRing.new()
+	add_child(foot_ring)
 	
 	# 更新血条（延迟执行，确保节点已创建）
 	call_deferred("update_health_bar")
@@ -168,7 +175,7 @@ func launch_projectile(target_pos: Vector2, _target: Node = null) -> void:
 	create_attack_projectile(target_pos)
 	DebugLog.debug(["弹道已添加到场景"], DebugLog.CATEGORY_COMBAT)
 
-func create_attack_projectile(target_pos: Vector2) -> void:
+func create_attack_projectile(target_pos: Vector2, forward_offset := 0.0) -> void:
 	"""
 	创建敌人攻击弹道的内部实现
 	
@@ -192,6 +199,7 @@ func create_attack_projectile(target_pos: Vector2) -> void:
 	# 计算方向
 	var direction = (target_pos - global_position).normalized()
 	projectile.direction = direction
+	projectile.position += direction * forward_offset
 	
 	# ✅ 关键：在initialize()之前设置外观
 	# 由于SkillEffect.setup_enemy_projectile()不再强制设置外观，
@@ -346,19 +354,10 @@ func show_enemy_damage_effect(_amount: int, is_continuous: bool = false) -> void
 		damage_tween.tween_property(sprite, "modulate", current_color, 0.05)
 		
 		# 只有普通伤害才触发震动
-		create_enemy_shake_effect()
+		create_shake_effect(2, 1.5, 0.03)
 	
 	# 确保恢复原始大小
 	sprite.scale = current_scale
-
-func create_enemy_shake_effect() -> void:
-	"""创建敌人震动效果"""
-	var original_pos = position
-	var shake_tween = create_tween()
-	for i in range(2):  # 减少震动次数
-		var offset = Vector2(randf_range(-1.5, 1.5), randf_range(-1.5, 1.5))
-		shake_tween.tween_property(self, "position", original_pos + offset, 0.03)
-	shake_tween.tween_property(self, "position", original_pos, 0.03)
 
 func heal(amount: int) -> void:
 	"""敌人治疗"""
@@ -371,11 +370,6 @@ func _sprite_height() -> float:
 	if sprite is Sprite2D and sprite.texture:
 		return sprite.get_rect().size.y * absf(sprite.scale.y)
 	return 64.0
-
-func _draw() -> void:
-	var height := _sprite_height()
-	draw_set_transform(Vector2(1, height * .34), 0, Vector2(1, .32))
-	draw_circle(Vector2.ZERO, height * .42, Color("47384860"))
 
 func create_health_bar() -> void:
 	"""创建血条UI"""

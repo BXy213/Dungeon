@@ -68,6 +68,8 @@ var buff_system: Node  # BuffSystem type will be available at runtime
 
 var attack_ready: bool = true
 var regen_timer: Timer
+var _shake_tween: Tween
+var _rest_position: Vector2
 
 ## ========== 信号 ==========
 
@@ -433,14 +435,19 @@ func show_heal_effect(_amount: int) -> void:
 		heal_tween.tween_property(character_sprite, "modulate", Color(0.5, 1.0, 0.5, 1.0), 0.15)
 		heal_tween.tween_property(character_sprite, "modulate", original_color, 0.15)
 
-func create_shake_effect() -> void:
-	"""创建震动效果"""
-	var original_pos = position
-	var shake_tween = create_tween()
-	for i in range(3):
-		var offset = Vector2(randf_range(-2, 2), randf_range(-2, 2))
-		shake_tween.tween_property(self, "position", original_pos + offset, 0.05)
-	shake_tween.tween_property(self, "position", original_pos, 0.05)
+func create_shake_effect(steps := 3, amplitude := 2.0, interval := 0.05) -> void:
+	# Damage feedback must not move the collider, the camera or a locked attack.
+	if not sprite:
+		return
+	if _shake_tween and _shake_tween.is_running():
+		_shake_tween.kill()
+	else:
+		_rest_position = sprite.position
+	_shake_tween = create_tween()
+	for i in range(steps):
+		var jitter := Vector2(randf_range(-amplitude, amplitude), randf_range(-amplitude, amplitude))
+		_shake_tween.tween_property(sprite, "position", _rest_position + jitter, interval)
+	_shake_tween.tween_property(sprite, "position", _rest_position, interval)
 
 ## ========== 浮动标签系统 ==========
 

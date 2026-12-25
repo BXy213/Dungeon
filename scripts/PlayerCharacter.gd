@@ -59,6 +59,7 @@ func post_ready_setup() -> void:
 	super.post_ready_setup()
 	
 	setup_walk_sprite()
+	buff_system.buff_applied.connect(_show_fire_boost)
 	
 	# 初始化状态管理器
 	setup_state_manager()
@@ -200,6 +201,7 @@ func create_basic_attack_projectile(target_pos: Vector2) -> void:
 	# 设置弹道属性
 	projectile.position = position
 	projectile.skill_type = "projectile"
+	projectile.visual_id = &"basic"
 	projectile.damage = current_attack_damage
 	projectile.speed = 500
 	projectile.max_distance = attack_range
@@ -221,13 +223,24 @@ func create_basic_attack_projectile(target_pos: Vector2) -> void:
 	
 	# ✅ 在设置完所有属性并添加到场景后初始化
 	projectile.initialize()
-	call_deferred("set_projectile_color", projectile)
 
-func set_projectile_color(projectile: Node) -> void:
-	"""设置弹道颜色"""
-	var projectile_sprite = projectile.get_node_or_null("Sprite2D")
-	if projectile_sprite:
-		projectile_sprite.modulate = Color.WHITE
+func _show_fire_boost(buff: BuffSystem.BuffInstance) -> void:
+	if buff.buff_type == BuffSystem.BuffType.DAMAGE_BOOST:
+		CombatFX.show_embers(self)
+
+var _recoil: Tween
+
+func show_release(direction: Vector2) -> void:
+	if direction.is_zero_approx():
+		return
+	if velocity.is_zero_approx():
+		update_facing_direction(direction)
+		update_walk_animation(0, Vector2.ZERO)
+	if _recoil:
+		_recoil.kill()
+	_recoil = create_tween()
+	_recoil.tween_property(player_sprite, "offset", -direction * 15.0, 0.045)
+	_recoil.tween_property(player_sprite, "offset", Vector2.ZERO, 0.11).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
 func gain_experience(amount: int) -> void:
 	if amount <= 0:

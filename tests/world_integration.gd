@@ -76,7 +76,9 @@ func _run() -> void:
 	check(camp.enemies.size() == 3, "activation is idempotent")
 	await _test_cross_chunk_combat(camp)
 	var victim: EnemyCharacter = camp.enemies.values()[0]
+	_test_foot_ring(victim)
 	victim.take_damage(100000, player)
+	check(not victim.foot_ring.visible, "death hides the ring before the sprite fades")
 	await frames()
 	check(not victim.is_targetable(), "dead enemies cannot be targeted during their animation")
 	check(camp.enemies.size() == 2 and camp.record.dead_members.size() == 1, "death tracked by stable member ID")
@@ -85,9 +87,11 @@ func _run() -> void:
 	await frames(10)
 	survivor.global_position += Vector2(80, 0)
 	var before := survivor.global_position
+	survivor.buff_system.apply_buff(BuffSystem.BuffType.SLOW, 4, 0.3, player)
 	player.global_position = WorldLayout.SPAWN
 	camp.update_encounter(player, 0.1)
 	check(camp.state == EncounterPoint.State.LEASHING, "retreat starts return")
+	check(survivor.foot_ring.muted and survivor.foot_ring.marks.is_empty(), "return mutes the ring and clears marks")
 	check(not survivor.is_targetable(), "returning enemies are excluded from skill targeting")
 	var health_before := survivor.health
 	survivor.take_damage(20, player)
@@ -100,10 +104,12 @@ func _run() -> void:
 	check(camp.state == EncounterPoint.State.DORMANT, "returned camp sleeps after reset delay")
 	check(survivor.health == survivor.max_health, "partial reset heals survivors")
 	check(not survivor.is_targetable(), "sleeping enemies cannot be targeted")
+	check(survivor.foot_ring.muted, "sleeping survivors keep the muted ring")
 	player.global_position = camp.global_position + Vector2(400, 0)
 	camp.update_encounter(player, 0.1)
 	check(camp.enemies.size() == 2, "partial reset keeps dead members dead")
 	check(survivor.is_targetable(), "reactivated enemies can be targeted")
+	check(not survivor.foot_ring.muted and survivor.foot_ring.marks.is_empty(), "reactivated ring returns to normal")
 	for enemy in camp.enemies.values().duplicate():
 		enemy.take_damage(100000, player)
 	await frames()
@@ -126,6 +132,35 @@ func _run() -> void:
 	current_scene.queue_free()
 	await frames(3)
 	quit(1 if failures else 0)
+
+func _test_foot_ring(enemy: EnemyCharacter) -> void:
+	const Buff := BuffSystem.BuffType
+	var ring := enemy.foot_ring
+	var buffs := enemy.buff_system as BuffSystem
+	check(Buff.values().all(func(type): return EnemyFootRing.COLORS.has(type)), "all buff types have a foot ring style")
+	check(ring.visible and ring.position.y > 0 and ring.z_index < 0, "ring sits at the feet below sprites")
+	check(not ring.muted and ring.marks.is_empty(), "active enemy starts with a plain ring")
+	var radius := ring.radius
+	var anchor := ring.position
+	var rest_scale: Vector2 = enemy.sprite.scale
+	enemy.sprite.scale *= 1.1
+	buffs.apply_buff(Buff.POISON, 5, 0.2, player)
+	buffs.apply_buff(Buff.POISON, 5, 0.2, player)
+	check(ring.marks == [Buff.POISON], "stacking a buff keeps one mark")
+	check(ring.radius == radius and ring.position == anchor, "attack scale does not move the ring")
+	enemy.sprite.scale = rest_scale
+	buffs.apply_buff(Buff.SILENCE, 4, 1, player)
+	buffs.apply_buff(Buff.SLOW, 3, 0.2, player)
+	buffs.apply_buff(Buff.STUN, 0.5, 1, player)
+	check(ring.marks == [Buff.STUN, Buff.SLOW, Buff.POISON], "three visible marks follow stable control priority")
+	paused = true
+	buffs.clear_buffs_by_type(Buff.POISON)
+	check(not ring.muted and ring.marks == [Buff.STUN, Buff.SLOW, Buff.SILENCE], "paused ring exposes the next active mark on removal")
+	paused = false
+	buffs._update_all_buffs()
+	check(ring.marks == [Buff.SLOW, Buff.SILENCE], "expired stun disappears from the ring")
+	buffs.clear_all_buffs()
+	check(ring.marks.is_empty(), "clearing statuses restores the plain ring")
 
 func _test_cross_chunk_combat(point: EncounterPoint) -> void:
 	var target: EnemyCharacter = point.enemies.values()[1]
@@ -291,6 +326,7 @@ func _test_custom_point() -> void:
 	check(point.enemies.size() == 2, "new config creates requested type and count")
 	check(point.enemies.values()[0] is MeleeEnemy, "custom enemy_scene overrides factory enemy type")
 	var enemy: EnemyCharacter = point.enemies.values()[0]
+	check(enemy.foot_ring != null, "custom enemy scenes inherit a foot ring")
 	enemy.take_damage(17, player)
 	var health := enemy.health
 	player.global_position = WorldLayout.SPAWN
@@ -319,6 +355,8 @@ func _test_boss() -> void:
 	boss.summon_minions()
 	await frames()
 	check(point.enemies.size() >= 5, "boss summons belong to same encounter")
+	check(point.enemies.values().all(func(enemy): return enemy.foot_ring != null), "boss and summoned enemies have rings")
+	check(boss.foot_ring.radius > 32, "boss ring fits the larger sprite")
 	player.global_position = WorldLayout.SPAWN
 	point.begin_return()
 	for member in point.enemies.values():
@@ -365,6 +403,8 @@ func _test_splitter() -> void:
 	check(point.enemies.size() == before + 2, "three child splits replace parent")
 	check(point.state != EncounterPoint.State.CLEARED, "pending splits prevent premature clear")
 	check(point.enemies.has("splitters/0/split/0"), "split child has stable ID")
+	var child: EnemyCharacter = point.enemies["splitters/0/split/0"]
+	check(child.foot_ring.radius < splitter.foot_ring.radius, "split child inherits a smaller ring")
 
 func _test_death_and_restart(scene: Node) -> void:
 	player.process_mode = Node.PROCESS_MODE_INHERIT

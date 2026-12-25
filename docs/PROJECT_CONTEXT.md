@@ -15,6 +15,7 @@ Direction: an open-map roguelike with MOBA-style combat, free route choice and X
 - `project.godot` starts `Scenes/MainScene.tscn`; Start loads `Scenes/GameScene.tscn`.
 - The main menu uses a transparent stone wordmark in `VBoxContainer/Title` (TextureRect). Its default texture is `art/ruins_title_en.png` (Ruins). Assign `art/ruins_title_zh.png` (边境遗迹) to the same Texture property for the Chinese variant. Both images use a 3:1 aspect ratio.
 - `Scenes/WorldTestScene.tscn` inherits GameScene for direct F6 testing. F5 follows the menu.
+- Run `Scenes/CombatTestScene.tscn` with F6 to practice at the crossroads against three swordsmen and two archers. `tests/CombatPlaytest.gd` equips fireball and ice spike in slots 1 and 2 and places the player west of that encounter on spawn or respawn. This fixture leaves the main game and WorldTestScene starting conditions unchanged.
 - GameScene composes Player, WorldManager/WorldMap, SkillEffects, SkillIndicator, UI/UIManager and GameManager.
 - WorldMap builds authored terrain in the editor and at runtime. WorldManager builds AStarGrid2D navigation, registers placed encounters, assigns the safe spawn and whole-map camera bounds.
 - WorldManager ticks encounter activation/discovery at 10 Hz. Enemy movement is still physics-driven.
@@ -40,10 +41,15 @@ Configuration lives in `resources/encounters/*.tres`; point placement lives in `
 - `CharacterBase.gd`: common character stats, combat and BuffSystem integration.
 - `PlayerCharacter.gd` handles input, movement/basic attacks, skills, XP, levels and death/respawn. The four rows in `art/traveler_walk.png` face down, left, up and right, each with four poses. Sprite scale is independent of the player collision box.
 - `EnemyCharacter.gd`: encounter ownership, home/return behavior, collision-aware navigation, XP value and feedback. Subclasses call the base physics method then gate their own AI with `can_process_enemy_ai()`; timers must honor the same gate.
+- `scripts/enemies/EnemyFootRing.gd` draws the ground shadow and coral ring for every `EnemyCharacter` after `setup_visuals()`. It sizes the ring once from the resting sprite. The encounter marker and rings render beneath enemy bodies. Returning and dormant enemies use a muted dashed ring. Death hides it immediately.
+- The ring listens for BuffSystem additions and removals. The front arc shows up to three distinct status marks in `COLORS` order. Reapplying a status retains its mark. Add new buff types to that palette and choose a glyph in `_draw_mark()`. The ring has no gameplay collision or independent timers.
 - `scripts/enemies/`: melee, ranged, elite, boss, healer, bomber and splitter variants. Boss/splitter request reinforcements through their encounter. Healers do not heal neighboring encounters or returning enemies.
+- `SoldierEnemy.gd` shares a physics clock for melee soldiers and archers. The cooldown starts when windup begins. Aim tracks until lock. Stun, death or retreat cancels a pending release and hides the warning. Pausing freezes it. The melee attack locks at 0.20 s and tests the player's collider once at 0.45 s against the same 90-unit sector drawn on the ground. Cover blocks the hit. Archers lock at 0.35 s and release a straight arrow at 0.55 s. A released arrow can outlive its archer.
+- In `scripts/combat/`, `SoldierPose.gd` draws hands and weapons over the body region of each left-facing 64px sprite. Check its body UVs when replacing those sprites. `AttackWarning.gd` draws the sector or wall-limited aim line. Both the pose and foot ring sample the attack clock. Damage shake moves the sprite independently from collision and camera.
 - `scripts/factories/EnemyFactory.gd`: factory for eight canonical string IDs. Legacy room IDs, integer mappings and room-specific static constructors were removed.
 - `SkillManager.gd`: rolls up to three unique unlearned entries from `registries/SkillRegistry.gd`, auto-equips into four slots, stores overflow in the library. Slots reference the learned `SkillBase` instances. Cooldowns start only on cast and survive re-equipping. Blink delegates landing validation to WorldManager.
 - `SkillEffect.gd`: shared effects/projectiles. World blocking is determined by StaticBody2D world collision layer, not legacy RoomWall names. Existing intentional piercing skills retain their behavior.
+- `SkillEffect.skill_type` controls movement and collision. Its separate `visual_id` selects `ProjectileArt.gd` for basic shots, fireballs, ice spikes and archer arrows. `CombatFX.gd` creates short release, contact and cover effects without colliders. Caster embers follow DAMAGE_BOOST and the enemy slow mark follows SLOW. Other skills and enemy types keep their existing presentation.
 - `UIManager.gd` handles the skill/status HUD, B-key library, pause input and `WorldHUD` refresh. `SkillButton.gd` renders each quick slot including targeting, affordability and cooldown. `FloatingLabel` draws combat text below the HUD.
 - `scripts/ui/UIStyleFactory.gd` supplies the shared meadow theme and maps skill IDs to `art/skill_icons.png` in atlas order. Keep the ID list aligned with the art when adding skills. The main and help menus share `art/environment/frontier.png`.
 
@@ -72,15 +78,19 @@ Commands below use `godot` as an alias for that executable:
 godot --editor --path .
 godot --headless --editor --path . --import --quit
 godot --headless --path . --script tests/world_integration.gd
+godot --headless --path . --script tests/combat.gd --fixed-fps 60
+godot --path . --script tests/combat.gd --fixed-fps 60 --resolution 1280x720
 godot --path . --script tests/world_visual.gd --rendering-method forward_plus --resolution 1280x720
 godot --path . --script tests/world_visual.gd --rendering-method gl_compatibility --resolution 1280x720
 godot --path . --script tests/world_visual.gd --rendering-method gl_compatibility --resolution 1024x576
 python "C:/Users/yangbo.ran/.codex/skills/project-context-maintainer/scripts/update_project_snapshot.py" --project .
 ```
 
-Integration tests cover 187 assertions including directional walk frames, skill icon coverage, world navigation, activation, retreat, reset policies, per-member XP, queued skill choices, the exhausted pool, swapping, cooldowns, paused effects, custom PackedScene, summons/splits, final victory, death, restart and menu navigation.
+Integration tests cover 204 assertions including directional walk frames, skill icon coverage, enemy ring positioning and status changes, world navigation, activation, retreat, reset policies, per-member XP, queued skill choices, the exhausted pool, swapping, cooldowns, paused effects, custom PackedScene, summons/splits, final victory, death, restart and menu navigation.
 
-Visual checks write ten screenshots under ignored `.godot/world-qa/` and sample canvas colors. They click a level-up choice, check that combat resumes, fill the library, select a targeting skill and exercise the menu and help screens. The aiming capture fixes the reticle position after selection. Review screenshots at 1280x720 and 1024x576. Gameplay balance and long-duration performance still require playtesting.
+The separate combat suite runs 36 checks at 60 ticks per second. It covers strike timing, evasion, interruption, cover, projectile behavior, buff feedback and the F6 fixture. A rendered run writes key frames to ignored `.godot/world-qa/combat/`. Append `-- --record` to also capture every other frame of the five attacks.
+
+Visual checks write twelve screenshots under ignored `.godot/world-qa/` and sample canvas colors. They click a level-up choice, check that combat resumes, fill the library, select a targeting skill and exercise the menu and help screens. The aiming capture fixes the reticle position after selection. The `enemy-status` capture stages all eight enemy variants with example effects at 2.5× zoom. The `enemy-crowd` capture checks overlap alongside the player at normal zoom. Review screenshots at 1280x720 and 1024x576. Gameplay balance and long-duration performance still require playtesting.
 
 The current host blocks some native executables in the default sandbox; Godot, Git and Python commands may need tool approval. Do not interpret that as a project parse error.
 

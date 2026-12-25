@@ -4,11 +4,11 @@
 
 ## Metadata
 
-- Generated: 2026-12-25 08:31:49 UTC
+- Generated: 2026-12-25 09:22:02 UTC
 - Root: `Godot exp`
 - Detected project types: Godot
 - Git branch: `master`
-- Git commit: `a6b4051`
+- Git commit: `8654219`
 
 ## Important Files
 
@@ -22,9 +22,9 @@
 - `art/` - 32 files
 - `docs/` - 5 files
 - `resources/` - 6 files
-- `Scenes/` - 12 files
-- `scripts/` - 54 files
-- `tests/` - 2 files
+- `Scenes/` - 13 files
+- `scripts/` - 60 files
+- `tests/` - 4 files
 - `.editorconfig`
 - `.gitattributes`
 - `.gitignore`
@@ -40,9 +40,9 @@
 
 | Extension | Type | Count |
 | --- | --- | ---: |
-| `.gd` | GDScript | 58 |
+| `.gd` | GDScript | 66 |
 | `.png` |  | 30 |
-| `.tscn` | Godot Scene | 13 |
+| `.tscn` | Godot Scene | 14 |
 | `.md` | Markdown | 8 |
 | `.tres` | Godot Resource | 6 |
 | `[no extension]` |  | 3 |
@@ -59,6 +59,7 @@
 ### Scenes
 
 - `hello.tscn` - root `Node2D` (Node2D)
+- `Scenes/CombatTestScene.tscn`
 - `Scenes/GameScene.tscn` - root `GameScene` (Node2D)
 - `Scenes/HelpScene.tscn` - root `HelpMenu` (Control)
 - `Scenes/MainScene.tscn` - root `MainMenu` (Control)
@@ -77,14 +78,20 @@
 - `helloworld.gd` - extends `Node2D`; funcs `_ready`, `_process`
 - `scripts/BuffSystem.gd` - class `BuffSystem`; extends `Node`; signals `buff_applied`, `buff_removed`, `buff_updated`; funcs `_init`, `_ready`, `apply_buff`, `remove_buff`, `clear_all_buffs`, `clear_buffs_by_type`, `clear_buffs_by_category`, `has_buff`
 - `scripts/CharacterBase.gd` - class `CharacterBase`; extends `CharacterBody2D`; signals `health_changed`, `mana_changed`, `character_died`, `character_respawned`, `state_changed`; exports `character_type`, `character_name`, `max_health`, `health`, `health_regen_rate`; funcs `_ready`, `setup_character`, `setup_timers`, `setup_buff_system`, `post_ready_setup`, `_physics_process`, `handle_movement`, `move_towards`
+- `scripts/combat/AttackWarning.gd` - class `AttackWarning`; extends `Node2D`; funcs `_ready`, `sample`, `_draw`
+- `scripts/combat/CombatFX.gd` - class `CombatFX`; extends `Node2D`; funcs `_on_buff_removed`, `_process`, `_draw`
+- `scripts/combat/ProjectileArt.gd` - class `ProjectileArt`; extends `Node2D`; funcs `_process`, `_draw`, `_fire`, `_ice`
+- `scripts/combat/SoldierPose.gd` - class `SoldierPose`; extends `Node2D`; funcs `_ready`, `sample`, `_draw`, `_arm`, `_draw_bow`, `_draw_sword`, `_draw_cut`
 - `scripts/core/DebugLog.gd` - class `DebugLog`; extends `RefCounted`
 - `scripts/core/GameConstants.gd` - class `GameConstants`; extends `RefCounted`
 - `scripts/enemies/BomberEnemy.gd` - class `BomberEnemy`; funcs `_init`, `_ready`, `setup_enemy_nodes`, `setup_visuals`, `_physics_process`, `_find_target`, `_detonate`, `_deferred_create_explosion_effect`
 - `scripts/enemies/BossEnemy.gd` - class `BossEnemy`; funcs `_init`, `_ready`, `setup_enemy_nodes`, `setup_visuals`, `setup_collision_size`, `_find_target`, `_process`, `_physics_process`
 - `scripts/enemies/EliteEnemy.gd` - class `EliteEnemy`; funcs `_init`, `_ready`, `setup_enemy_nodes`, `setup_visuals`, `setup_collision_size`, `_find_target`, `_physics_process`, `perform_predictive_chase`
+- `scripts/enemies/EnemyFootRing.gd` - class `EnemyFootRing`; extends `Node2D`; funcs `set_charge`, `_ready`, `_notification`, `refresh`, `_point`, `_arc`, `_draw`, `_draw_mark`
 - `scripts/enemies/HealerEnemy.gd` - class `HealerEnemy`; funcs `_init`, `_ready`, `setup_enemy_nodes`, `setup_visuals`, `_physics_process`, `_ai_update`, `_try_heal_allies`, `_heal_ally`
-- `scripts/enemies/MeleeEnemy.gd` - class `MeleeEnemy`; funcs `_init`, `_ready`, `setup_enemy_nodes`, `setup_visuals`, `setup_collision_size`, `_find_target`, `_physics_process`, `set_projectile_appearance`
-- `scripts/enemies/RangedEnemy.gd` - class `RangedEnemy`; funcs `_init`, `_ready`, `setup_enemy_nodes`, `setup_visuals`, `setup_collision_size`, `_find_target`, `_process`, `_physics_process`
+- `scripts/enemies/MeleeEnemy.gd` - class `MeleeEnemy`; funcs `_init`, `pursue_or_attack`, `strike_sector`, `release_attack`, `get_ai_description`
+- `scripts/enemies/RangedEnemy.gd` - class `RangedEnemy`; funcs `_init`, `_ready`, `_reset_strafe`, `_process`, `pursue_or_attack`, `release_attack`, `set_projectile_appearance`, `get_ai_description`
+- `scripts/enemies/SoldierEnemy.gd` - class `SoldierEnemy`; extends `EnemyCharacter`; funcs `_ready`, `setup_visuals`, `_find_target`, `_physics_process`, `pursue_or_attack`, `execute_attack`, `_advance_attack`, `release_attack`
 - `scripts/enemies/SplitterEnemy.gd` - class `SplitterEnemy`; exports `split_count`, `is_mini_split`; funcs `_init`, `apply_mini_split_stats`, `_ready`, `setup_enemy_nodes`, `setup_visuals`, `_physics_process`, `_find_target`, `die`
 - `scripts/EnemyCharacter.gd` - class `EnemyCharacter`; extends `CharacterBase`; exports `experience_reward`; funcs `_init`, `post_ready_setup`, `setup_visuals`, `_physics_process`, `is_targetable`, `can_process_enemy_ai`, `begin_encounter_return`, `move_towards`
 - `scripts/factories/EnemyFactory.gd` - class `EnemyFactory`; extends `RefCounted`
@@ -130,8 +137,10 @@
 - `scripts/world/WorldMap.gd` - extends `Node2D`; funcs `_ready`, `build_map`, `_paint_trail`
 - `scripts/world/WorldState.gd` - class `WorldState`; extends `RefCounted`; funcs `encounter`
 - `sprite_2d.gd` - extends `Sprite2D`; funcs `_ready`, `_process`, `_on_button_pressed`
-- `tests/world_integration.gd` - extends `SceneTree`; funcs `_initialize`, `check`, `frames`, `_run`, `_test_cross_chunk_combat`, `_choose_first`, `_test_level_choices`, `_test_navigation_and_blink`
-- `tests/world_visual.gd` - extends `SceneTree`; funcs `_initialize`, `_run`, `_click`, `_capture`
+- `tests/combat.gd` - extends `SceneTree`; funcs `_initialize`, `check`, `_step`, `_make_enemy`, `_projectile`, `_run`, `_slash`, `_archery`
+- `tests/CombatPlaytest.gd` - extends `Node2D`; funcs `_enter_tree`, `_ready`, `_place_player`
+- `tests/world_integration.gd` - extends `SceneTree`; funcs `_initialize`, `check`, `frames`, `_run`, `_test_foot_ring`, `_test_cross_chunk_combat`, `_choose_first`, `_test_level_choices`
+- `tests/world_visual.gd` - extends `SceneTree`; funcs `_initialize`, `_run`, `_capture_enemy_rings`, `_click`, `_capture`
 
 ## Maintenance Notes
 

@@ -8,6 +8,7 @@ const Constants = preload("res://scripts/core/GameConstants.gd")
 var direction: Vector2 = Vector2.RIGHT
 var damage: int = 0
 var skill_type: String = "projectile"
+var visual_id: StringName
 var traveled_distance: float = 0.0
 var skill_radius: float = 0.0  # 技能作用范围半径（通用）
 var skill_width: float = 0.0  # 技能宽度（用于定向技能如龙卷风、声波）
@@ -42,6 +43,13 @@ func initialize() -> void:
 	if is_projectile_type():
 		update_rotation()
 	
+	get_tree().create_timer(life_time, false).timeout.connect(queue_free)
+	if is_projectile_type() and visual_id in ProjectileArt.STYLES:
+		ProjectileArt.attach(self)
+		if is_instance_valid(source) and source.has_method("show_release"):
+			source.show_release(direction)
+		return
+
 	# 根据技能类型设置不同行为
 	match skill_type:
 		"projectile", "tornado", "sonic_wave":
@@ -57,9 +65,6 @@ func initialize() -> void:
 		"targeted":
 			setup_targeted()
 	
-	# 自动销毁
-	get_tree().create_timer(life_time, false).timeout.connect(queue_free)
-
 func is_projectile_type() -> bool:
 	"""检查是否为弹道类技能"""
 	return skill_type in ["projectile", "tornado", "sonic_wave", "enemy_projectile"]
@@ -180,6 +185,8 @@ func _on_area_entered(area: Area2D) -> void:
 	# 这里可以用于处理特殊的Area碰撞逻辑
 
 func _on_body_entered(body: Node2D) -> void:
+	if is_queued_for_deletion() and visual_id in ProjectileArt.STYLES:
+		return
 	# instant 类型的技能不应该进行碰撞检测（它们是静态特效）
 	if skill_type == "instant":
 		return
@@ -246,7 +253,7 @@ func handle_player_projectile_collision(body: Node2D) -> void:
 			set_deferred("monitorable", false)
 			
 			# 延迟创建撞击特效，避免物理引擎冲突
-			call_deferred("create_impact_effect", Color.WHITE)
+			_show_impact(body, Color.WHITE)
 			queue_free()
 		else:
 			# 穿透技能，命中后继续飞行并可以命中其他目标
@@ -261,7 +268,7 @@ func handle_enemy_projectile_collision(body: Node2D) -> void:
 	
 	if is_player:
 		# 造成伤害（✅ 传递source用于寒冰护甲反击等）
-		body.take_damage(damage, source)
+		body.take_damage(damage, source if is_instance_valid(source) else null)
 		DebugLog.debug(["敌人弹道命中玩家，造成 ", damage, " 点伤害"], DebugLog.CATEGORY_COMBAT)
 		
 		# 延迟禁用碰撞检测，避免物理引擎冲突
@@ -269,7 +276,7 @@ func handle_enemy_projectile_collision(body: Node2D) -> void:
 		set_deferred("monitorable", false)
 		
 		# 延迟创建撞击特效，避免物理引擎冲突
-		call_deferred("create_impact_effect", Color.ORANGE_RED)
+		_show_impact(body, Color.ORANGE_RED)
 		
 		# 销毁弹道
 		queue_free()
@@ -280,6 +287,14 @@ func handle_heal_collision(body: Node2D) -> void:
 		body.heal(damage)  # 对于治疗技能，使用damage作为治疗量
 		DebugLog.debug(["治疗技能命中 ", body.name, "! 恢复 ", damage, " 点生命值"], DebugLog.CATEGORY_COMBAT)
 		queue_free()
+
+func _show_impact(body: Node2D, fallback: Color) -> void:
+	if visual_id in ProjectileArt.STYLES:
+		var blocked := body is StaticBody2D
+		var offset := direction * 14 if blocked else (body.global_position - global_position).limit_length(13)
+		CombatFX.burst(self, global_position + offset, &"stone" if blocked else visual_id, direction)
+	else:
+		call_deferred("create_impact_effect", fallback)
 
 func create_impact_effect(color: Color = Color.WHITE) -> void:
 	"""创建撞击特效（延迟调用以避免物理引擎冲突）"""
@@ -317,7 +332,7 @@ func create_impact_effect(color: Color = Color.WHITE) -> void:
 func is_obstacle_collision(body: Node2D) -> bool:
 	return body is StaticBody2D and (body.collision_layer & Constants.LAYER_WORLD) != 0
 
-func handle_obstacle_collision(_body: Node2D) -> void:
+func handle_obstacle_collision(body: Node2D) -> void:
 	# 🌪️ 特殊技能（龙卷风、声波）穿透障碍物和墙壁，继续飞行
 	if skill_type in ["tornado", "sonic_wave"]:
 		DebugLog.debug(["  ✈️ ", skill_type, " 穿透阻挡物，继续飞行"], DebugLog.CATEGORY_COMBAT)
@@ -331,7 +346,7 @@ func handle_obstacle_collision(_body: Node2D) -> void:
 	set_deferred("monitorable", false)
 	
 	# 创建撞击特效
-	call_deferred("create_impact_effect", Color.GRAY)
+	_show_impact(body, Color.GRAY)
 	
 	# 销毁弹道
 	queue_free()

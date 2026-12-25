@@ -75,6 +75,7 @@ func _run() -> void:
 	camera.reset_smoothing()
 	ui.hide()
 	await _capture("overview")
+	await _capture_enemy_rings(player, camera)
 	game.return_to_main_menu()
 	await scene_changed
 	await _capture("menu")
@@ -86,6 +87,47 @@ func _run() -> void:
 	current_scene.queue_free()
 	await process_frame
 	quit(1 if failed else 0)
+
+func _capture_enemy_rings(player: Node2D, camera: Camera2D) -> void:
+	# Pause the roster on the south road so AI, poison and attacks cannot move it.
+	const Buff := BuffSystem.BuffType
+	var roster := {
+		"melee_soldier": [], "ranged_soldier": [Buff.SLOW],
+		"splitter": [Buff.POISON], "bomber": [Buff.STUN],
+		"mini_splitter": [Buff.SLOW, Buff.POISON], "healer": [Buff.SILENCE],
+		"elite_melee": [Buff.SHIELD], "boss": [Buff.STUN, Buff.SLOW, Buff.POISON],
+	}
+	player.global_position = Vector2(1210, 2655)
+	camera.zoom = Vector2.ONE * 2.5
+	camera.position_smoothing_enabled = false
+	camera.reset_smoothing()
+	player.hide()
+	current_scene.get_node("UI").hide()
+	await process_frame
+	camera.force_update_scroll()
+	if camera.get_screen_center_position().distance_to(player.global_position) > 2:
+		push_error("Enemy ring preview is outside the camera center.")
+		failed = true
+	paused = true
+	var enemies: Array[EnemyCharacter] = []
+	for id in roster:
+		var enemy := EnemyFactory.create_enemy(id)
+		var i := enemies.size()
+		enemy.position = player.global_position + Vector2((i % 4 - 1.5) * 118, -58 if i < 4 else 58)
+		current_scene.add_child(enemy)
+		enemies.append(enemy)
+		for type in roster[id]:
+			enemy.buff_system.apply_buff(type, 5.0, 0.3, player)
+	await _capture("enemy-status")
+	# Compare against the player ring at gameplay scale with overlapping sprites.
+	player.show()
+	camera.zoom = Vector2.ONE
+	camera.force_update_scroll()
+	enemies[0].begin_encounter_return()
+	for i in range(enemies.size()):
+		var offset := Vector2(65 + i % 4 * 58, -56) if i < 4 else Vector2(94 + i % 4 * 58, 5)
+		enemies[i].position = player.global_position + offset
+	await _capture("enemy-crowd")
 
 func _click(button: Button) -> void:
 	var click := InputEventMouseButton.new()

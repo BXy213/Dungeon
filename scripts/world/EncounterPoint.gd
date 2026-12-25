@@ -37,7 +37,8 @@ func _get_configuration_warnings() -> PackedStringArray:
 	return errors
 
 func _ready() -> void:
-	z_index = -1
+	# Camp markings and foot rings sit below all enemy sprites, even in a crowd.
+	z_index = -2
 	queue_redraw()
 
 func setup(manager: Node, data: Dictionary) -> bool:
@@ -124,6 +125,7 @@ func _spawn_member(type_id: String, member_id: String, desired: Vector2, group: 
 		enemy.experience_reward = 0
 	enemy.encounter_owner = self
 	enemy.encounter_member_id = member_id
+	enemy.z_index += 1
 	enemy.collision_layer = 4
 	enemy.collision_mask = 3
 	enemy.position = to_local(spot)
