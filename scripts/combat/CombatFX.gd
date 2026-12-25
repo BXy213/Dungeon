@@ -7,6 +7,20 @@ const COLORS := {
 	&"basic": Color("20dcca"), &"fireball": Color("ff8425"),
 	&"ice_spike": Color("44caff"), &"arrow": Color("ff5740"),
 	&"slash": Color("ff7232"), &"stone": Color("c9a983"),
+	&"split_shot": Color("ffbe29"), &"poison_shot": Color("a1ed36"),
+	&"sonic_wave": Color("ffcb3e"), &"tornado": Color("89fedd"),
+	&"shockwave": Color("19d5d1"), &"snipe": Color("ff6c39"),
+	&"chain_lightning": Color("6cd9ff"), &"drain_life": Color("f44483"),
+	&"heal": Color("78ff9b"), &"mana_restore": Color("67caff"),
+	&"swift_strike": Color("ffde4f"), &"frost_armor": Color("7fedff"),
+	&"meteor": Color("ff953a"), &"impact": Color("ff6718"),
+	&"flame_storm": Color("ff8727"), &"blink": Color("ac61fc"),
+	&"void_prison": Color("bb6dff"), &"prison_snap": Color("b767fb"),
+	&"slime": Color("d258ec"), &"slime_mini": Color("f998ff"),
+	&"mend": Color("50fc99"), &"split": Color("e358f4"),
+	&"fuse": Color("ff5740"), &"summon": Color("bc59ff"),
+	&"boss_blast": Color("e152ff"), &"boss_warning": Color("f95291"),
+	&"boss_orb": Color("cf61ff"),
 }
 const WHITE := Color("fffee3")
 
@@ -22,6 +36,7 @@ static func burst(source: Node2D, point: Vector2, kind: StringName, direction: V
 	effect.launch = is_launch
 	effect.duration = 0.14 if is_launch else (0.34 if kind == &"fireball" else 0.25)
 	var scene := source.get_tree().current_scene
+	CombatFeedback.emit_at(scene, point, kind, is_launch)
 	var layer := scene.get_node_or_null("SkillEffects")
 	(layer if layer else scene).add_child(effect)
 	effect.global_position = point

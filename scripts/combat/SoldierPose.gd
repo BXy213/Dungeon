@@ -1,7 +1,7 @@
 class_name SoldierPose
 extends Node2D
 
-# The 64px resting sprites face left. During an attack, draw the body
+# The resting sprites face left. During an attack, draw the body
 # portion of the atlas and articulate the weapon and hands separately.
 const STEEL := Color("adc7df")
 const INK := Color("35202c")
@@ -17,6 +17,14 @@ var uv := PackedVector2Array()
 func _ready() -> void:
 	hide()
 	enemy = get_parent() as SoldierEnemy
+	# Keep the shield and crop out the resting blade on the 80px knight.
+	if enemy is EliteEnemy:
+		body = PackedVector2Array([Vector2(0, 0), Vector2(80, 0), Vector2(80, 52),
+				Vector2(54, 52), Vector2(36, 72), Vector2(0, 80)])
+		for i in range(body.size()):
+			uv.append(body[i] / 80)
+			body[i] -= Vector2(40, 40)
+		return
 	var edge := 20 if enemy.uses_bow else 19
 	uv = PackedVector2Array([Vector2(edge, 0), Vector2(64, 0), Vector2(64, 64)])
 	if enemy.uses_bow:
@@ -91,10 +99,11 @@ func _draw_sword(shoulder: Vector2, side: float, wind: float, swing: float, afte
 	var axis := Vector2.from_angle(angle)
 	var hand := shoulder + axis * (9 + 7 * sin(swing * PI))
 	_arm(shoulder, hand, Color("a03630"))
-	draw_set_transform(hand, angle, Vector2(1, side) * (0.80 + 0.20 * sin(PI * swing)))
+	var blade_scale := 1.62 if enemy is EliteEnemy else 1.0
+	draw_set_transform(hand, angle, Vector2(1, side) * blade_scale * (0.80 + 0.20 * sin(PI * swing)))
 	var blade := PackedVector2Array([Vector2(5, -4), Vector2(23, -5), Vector2(38, -10),
 			Vector2(33, 0), Vector2(25, 5), Vector2(5, 5)])
-	draw_colored_polygon(blade, STEEL)
+	draw_colored_polygon(blade, enemy.blade_tint if enemy is EliteEnemy else STEEL)
 	draw_colored_polygon(PackedVector2Array([blade[0], blade[1], blade[2], Vector2(22, 0), Vector2(5, 1)]), LIGHT)
 	blade.append(blade[0])
 	draw_polyline(blade, INK, 2, true)
@@ -111,7 +120,7 @@ func _draw_cut(side: float, head: float, tail: float) -> void:
 		return
 	var arc := PackedVector2Array()
 	var inside := PackedVector2Array()
-	var half_angle := MeleeEnemy.HALF_ANGLE
+	var half_angle: float = enemy.half_angle
 	for i in range(25):
 		var u := i / 24.0
 		var angle := lerpf(-half_angle, half_angle, lerpf(tail, head, u)) * side
@@ -119,7 +128,7 @@ func _draw_cut(side: float, head: float, tail: float) -> void:
 		arc.append(axis * enemy.attack_range)
 		inside.append(axis * (enemy.attack_range - (1 + 22 * sin(PI * u)) * (1 - tail)))
 	inside.reverse()
-	draw_colored_polygon(arc + inside, Color("ff752a", 0.85 * (1 - tail)))
+	draw_colored_polygon(arc + inside, Color(enemy.blade_tint, 0.85 * (1 - tail)))
 	draw_polyline(arc, Color("bd2630", 1 - tail), 6, true)
 	draw_polyline(arc, Color(LIGHT, 1 - tail), 3.2, true)
 	CombatFX.glint(self, arc[-1], 10 * (1 - tail), LIGHT)

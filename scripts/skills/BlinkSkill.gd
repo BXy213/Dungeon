@@ -35,19 +35,9 @@ func execute_skill_effect(target_position: Vector2, _target_node: Node) -> void:
 		blink_target = world.find_blink_position(player.global_position, blink_target)
 	
 	# 创建起始位置特效
-	var start_effect = create_skill_effect("instant", player.global_position)
-	start_effect.life_time = 0.3
-	start_effect.modulate = Color(0.8, 0.3, 1.0, 0.8)
-	start_effect.initialize()
-	
-	# 瞬移玩家
+	FieldArt.play(player, player.global_position, &"blink", 42, 0.32)
 	player.global_position = blink_target
-	
-	# 创建到达位置特效
-	var end_effect = create_skill_effect("instant", blink_target)
-	end_effect.life_time = 0.3
-	end_effect.modulate = Color(0.8, 0.3, 1.0, 0.8)
-	end_effect.initialize()
+	FieldArt.play(player, blink_target, &"blink", 42, 0.38)
 	
 	print("  ⚡ 闪现成功! 距离: ", distance, " 像素")
 

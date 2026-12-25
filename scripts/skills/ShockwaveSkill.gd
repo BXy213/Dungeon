@@ -28,6 +28,7 @@ func create_skill_effect(effect_type: String, position: Vector2) -> Node:
 	effect.global_position = position
 	effect.modulate = Color(1.0, 1.0, 1.0, 1.0)
 	effect.skill_type = effect_type
+	effect.visual_id = skill_id
 	effect.source = player  # 设置技能来源为玩家
 	
 	# 添加到场景但延迟初始化

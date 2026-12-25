@@ -39,21 +39,19 @@ func execute_skill_effect(target_position: Vector2, _target_node: Node) -> void:
 	# 开始链式反应
 	var current_damage = int(player.current_attack_damage * damage_multiplier)
 	var current_target = first_target
+	var previous: Node2D = player
 	var hit_targets = [first_target]  # 记录已命中的目标，避免重复命中
-	
+
 	for i in range(bounce_count + 1):  # +1 因为包含首个目标
 		if not current_target or not current_target.has_method("take_damage"):
 			break
-		
+
 		# 造成伤害
 		current_target.take_damage(current_damage, player)
 		print("  ⚡ 闪电链命中 ", current_target.name, "! 造成 ", current_damage, " 点伤害 (第", i+1, "次)")
-		
-		# 创建闪电特效
-		var lightning_effect = create_skill_effect("instant", current_target.global_position)
-		lightning_effect.life_time = 0.3
-		lightning_effect.modulate = Color(0.3, 0.6, 1.0, 0.9)
-		lightning_effect.initialize()
+
+		SpellLink.play(previous, current_target, &"chain_lightning")
+		previous = current_target
 		
 		# 如果还有弹跳次数，查找下一个目标
 		if i < bounce_count:

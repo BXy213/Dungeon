@@ -32,30 +32,21 @@ func execute_skill_effect(target_position: Vector2, _target_node: Node) -> void:
 		return
 	
 	# 创建预警圈（延迟触发前的视觉提示）
-	var warning_circle = create_skill_effect("aoe", target_position)
-	warning_circle.skill_radius = prison_radius
-	warning_circle.life_time = delay
-	warning_circle.modulate = Color(0.5, 0.0, 0.8, 0.3)  # 半透明紫色预警
-	warning_circle.initialize()
-	
+	FieldArt.play(player, target_position, &"void_prison", prison_radius, delay)
+
 	print("  🌌 虚空牢笼预警中... ", delay, " 秒后触发")
-	
+
 	# 延迟触发
 	await player.get_tree().create_timer(delay, false).timeout
 	if not is_instance_valid(player):
 		return
-	
+
 	# 计算技能伤害
 	var player_attack = get_player_attack()
 	var skill_damage = int(player_attack * damage_multiplier)
-	
+
 	# 创建触发效果
-	var prison_effect = create_skill_effect("aoe", target_position)
-	prison_effect.skill_radius = prison_radius
-	prison_effect.damage = 0  # 不直接造成伤害，通过take_damage实现
-	prison_effect.life_time = stun_duration
-	prison_effect.modulate = Color(0.5, 0.0, 0.8, 0.6)
-	prison_effect.initialize()
+	FieldArt.play(player, target_position, &"prison_snap", prison_radius, 0.38)
 	
 	# 查找范围内的敌人
 	var enemies = find_enemies_in_area(target_position, prison_radius)

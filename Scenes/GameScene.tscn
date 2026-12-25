@@ -1,4 +1,4 @@
-[gd_scene load_steps=8 format=3 uid="uid://b6v2krx6mh1qj"]
+[gd_scene load_steps=9 format=3 uid="uid://b6v2krx6mh1qj"]
 
 [ext_resource type="PackedScene" uid="uid://3svcwv31yo7b" path="res://Scenes/Player.tscn" id="1_3mqji"]
 [ext_resource type="Script" uid="uid://cbi7vujbir64t" path="res://scripts/UIManager.gd" id="2_ui_manager"]
@@ -9,6 +9,8 @@
 
 [ext_resource type="Script" path="res://scripts/SkillButton.gd" id="7_slot"]
 
+[ext_resource type="Script" path="res://scripts/combat/CombatFeedback.gd" id="8_feedback"]
+
 [node name="GameScene" type="Node2D"]
 
 [node name="Player" parent="." instance=ExtResource("1_3mqji")]
@@ -18,6 +20,9 @@ position = Vector2(576, 324)
 script = ExtResource("3_world")
 
 [node name="WorldMap" parent="WorldManager" instance=ExtResource("6_map")]
+
+[node name="CombatFeedback" type="Node" parent="."]
+script = ExtResource("8_feedback")
 
 [node name="SkillEffects" type="Node2D" parent="."]
 

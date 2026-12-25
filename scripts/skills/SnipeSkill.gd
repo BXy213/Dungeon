@@ -37,11 +37,7 @@ func execute_skill_effect(target_position: Vector2, _target_node: Node) -> void:
 	if target_enemy and target_enemy.has_method("take_damage"):
 		target_enemy.take_damage(skill_damage, player)
 		
-		# 创建射击效果
-		var snipe_effect = create_skill_effect("targeted", target_enemy.global_position)
-		snipe_effect.damage = skill_damage
-		snipe_effect.life_time = 0.8
-		snipe_effect.initialize()  # ✅ 初始化
+		SpellLink.play(player, target_enemy, &"snipe")
 		
 		print("  🎯 精准射击伤害: ", player_attack, " × ", damage_multiplier, " = ", skill_damage, ", 命中 ", target_enemy.name)
 	else:

@@ -49,6 +49,7 @@ func execute_skill_effect(_target_position: Vector2, _target_node: Node) -> void
 		# 创建弹道
 		var projectile = create_skill_effect("projectile", player.global_position)
 		projectile.direction = (target.global_position - player.global_position).normalized()
+		projectile.primary_shot = i == 0
 		projectile.speed = 600.0
 		projectile.damage = skill_damage
 		projectile.max_distance = 800.0
@@ -64,4 +65,3 @@ func get_skill_indicator_info() -> Dictionary:
 	var info = super.get_skill_indicator_info()
 	info["type"] = "auto"
 	return info
-

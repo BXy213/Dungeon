@@ -169,25 +169,11 @@ func _heal_ally(ally: Node) -> void:
 		print("💚 治疗者治疗了 ", ally.name, ", 恢复 ", heal_amount, " 点生命值")
 		
 		# 创建治疗特效
-		_create_heal_effect(ally.global_position)
+		SpellLink.play(self, ally, &"mend")
 		
 		# 开始冷却
 		can_heal = false
 		heal_timer.start()
-
-func _create_heal_effect(target_pos: Vector2) -> void:
-	"""创建治疗特效"""
-	var SkillEffectScene = load(Constants.SCENE_SKILL_EFFECT) as PackedScene
-	if not SkillEffectScene:
-		return
-	
-	var heal_effect = SkillEffectScene.instantiate()
-	heal_effect.global_position = target_pos
-	heal_effect.skill_type = "heal"
-	heal_effect.life_time = 1.0
-	heal_effect.modulate = Color(0.0, 1.0, 0.5, 0.8)
-	get_tree().current_scene.add_child(heal_effect)
-	heal_effect.initialize()
 
 func _on_heal_cooldown_finished() -> void:
 	"""治疗冷却完成"""

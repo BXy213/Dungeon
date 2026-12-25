@@ -13,9 +13,16 @@ var max_distance: float = 200.0  # 最大攻击距离
 
 # 召唤技能属性
 var summon_cooldown: float = 15.0  # 召唤技能冷却时间（秒）
-var last_summon_time: float = 0.0  # 使用引擎时间戳
-var summon_range: float = 300.0  # 召唤范围
+var summon_remaining := 0.0
 var encounter_summon_index := 0
+
+const BLAST_RADIUS := 110.0
+const BLAST_DELAY := 0.90
+var second_phase := false
+var next_blast := false
+var warning: FieldArt
+var cast_time := 0.0
+var blast_center := Vector2.ZERO
 
 # 战术移动属性
 var move_timer: float = 0.0
@@ -45,11 +52,10 @@ func _init():
 	current_speed = base_speed
 	current_attack_damage = base_attack_damage
 	
-	# BOSS特有属性 - 使用更可靠的时间初始化
-	last_summon_time = Time.get_unix_time_from_system() - summon_cooldown
 
 func _ready():
 	super._ready()
+	character_died.connect(_cancel_blast.unbind(1))
 	
 	print("👑 BOSS _ready() 被调用，位置: ", global_position)
 	
@@ -124,58 +130,88 @@ func setup_collision_size() -> void:
 
 ## ========== AI行为方法 ==========
 
-func _find_target():
-	if not can_process_enemy_ai():
+func _find_target() -> void:
+	if warning or not can_process_enemy_ai():
+		return
+	var player := get_tree().get_first_node_in_group(Constants.GROUP_PLAYERS) as CharacterBase
+	if not player or player.is_dead or get_distance_to(player) > lose_target_distance:
 		current_target = null
-		return
-	"""寻找玩家目标"""
-	var player = get_tree().get_first_node_in_group(Constants.GROUP_PLAYERS)
-	if player and not is_dead:
-		var distance = global_position.distance_to(player.global_position)
-		if distance <= detection_range:
-			current_target = player
-		elif distance > lose_target_distance:
-			current_target = null
+	elif get_distance_to(player) <= detection_range:
+		current_target = player
 
-func _process(_delta: float) -> void:
-	# 如果BOSS已死亡，停止所有行为（包括召唤）
-	if not can_process_enemy_ai():
+func _process(delta: float) -> void:
+	if not can_process_enemy_ai() or not is_instance_valid(current_target) or current_target.is_dead:
 		return
-		
-	# 检查召唤技能
-	if current_target:
-		if can_use_summon():
-			perform_summon_ability()
+	summon_remaining -= delta
+	if summon_remaining <= 0 and not warning:
+		summon_remaining = summon_cooldown
+		FieldArt.play(self, global_position, &"summon", 105, 0.8)
+		summon_minions()
 
 func _physics_process(delta: float) -> void:
 	super._physics_process(delta)
-	if not can_process_enemy_ai() or not current_target:
-		velocity = Vector2.ZERO
+	if not can_process_enemy_ai() or not is_instance_valid(current_target) or current_target.is_dead:
+		_cancel_blast()
 		return
-
 	velocity = Vector2.ZERO
-	var distance_to_target = get_distance_to(current_target)
-
-	# 距离管理
-	if distance_to_target <= max_distance and distance_to_target >= min_distance:
-		# 在理想距离内 - 攻击并移动
+	if not second_phase and health * 2 <= max_health:
+		second_phase = true
+		next_blast = true
+		CombatFX.burst(self, global_position, &"boss_orb", Vector2.UP)
+		FieldArt.play(self, global_position, &"summon", 76, 0.52)
+	if warning:
+		cast_time += delta
+		warning.sample_warning(cast_time)
+		foot_ring.set_charge(cast_time / BLAST_DELAY)
+		if cast_time >= BLAST_DELAY:
+			_cancel_blast()
+			FieldArt.play(self, blast_center, &"boss_blast", BLAST_RADIUS, 0.50)
+			if blast_center.distance_to(current_target.global_position) <= BLAST_RADIUS:
+				current_target.take_damage(current_attack_damage, self)
+		return
+	var distance := get_distance_to(current_target)
+	if distance >= min_distance and distance <= max_distance:
 		if can_attack():
 			perform_attack(current_target.global_position, current_target)
-			print("👑 BOSS发起攻击!")
-
-		# 执行战术移动
+			if warning:
+				return
 		perform_tactical_movement()
-	elif distance_to_target < min_distance:
-		# 太近 - 后退
+	elif distance < min_distance:
 		retreat_from_target()
-	elif distance_to_target > max_distance:
-		# 太远 - 慢慢接近
+	else:
 		approach_target_slowly()
-
-	# 应用移动
 	move_and_slide()
 
-## ========== 移动方法 ==========
+func execute_attack(target_position: Vector2, target: Node = null) -> void:
+	if second_phase and next_blast:
+		next_blast = false
+		blast_center = target_position
+		warning = FieldArt.play(self, blast_center, &"boss_warning", BLAST_RADIUS, BLAST_DELAY)
+		if is_instance_valid(current_target):
+			current_target.character_died.connect(_cancel_blast.unbind(1))
+	else:
+		next_blast = second_phase
+		super.execute_attack(target_position, target)
+
+func _cancel_blast() -> void:
+	if warning:
+		if is_instance_valid(current_target) and current_target.character_died.is_connected(_cancel_blast.unbind(1)):
+			current_target.character_died.disconnect(_cancel_blast.unbind(1))
+		warning.queue_free()
+		warning = null
+		cast_time = 0.0
+		foot_ring.set_charge(0)
+		if current_state == CharacterState.ATTACKING:
+			change_state(CharacterState.IDLE)
+
+func set_stunned(stunned: bool) -> void:
+	if stunned:
+		_cancel_blast()
+	super.set_stunned(stunned)
+
+func begin_encounter_return() -> void:
+	_cancel_blast()
+	super.begin_encounter_return()
 
 func approach_target_slowly() -> void:
 	"""BOSS慢慢接近目标"""
@@ -231,46 +267,8 @@ func update_movement_direction() -> void:
 ## ========== 攻击方法 ==========
 
 func set_projectile_appearance(projectile: Node) -> void:
-	"""设置BOSS弹道外观"""
-	var sprite_node = projectile.get_node_or_null("Sprite2D")
-	if sprite_node:
-		sprite_node.modulate = Color.PURPLE  # 紫色弹道
-		sprite_node.scale = Vector2(0.45, 0.45)  # 更大的弹道
-		print("  🎨 BOSS弹道外观: 紫色, 大小 0.45")
-	
-	# 设置弹道速度
-	projectile.speed = 400  # 更快的速度
-
-## ========== 特殊能力方法 ==========
-
-func can_use_summon() -> bool:
-	"""检查是否可以使用召唤技能"""
-	var current_time = Time.get_unix_time_from_system()
-	var time_since_last_summon = current_time - last_summon_time
-	
-	# 只在接近冷却完成时才打印log，避免刷屏
-	if time_since_last_summon >= summon_cooldown - 1.0:
-		print("👑 BOSS召唤检查: 距离上次", time_since_last_summon, "秒, 需要", summon_cooldown, "秒")
-	
-	return time_since_last_summon >= summon_cooldown
-
-func perform_summon_ability() -> void:
-	"""执行召唤技能"""
-	# 再次检查BOSS是否还活着，防止死亡后仍召唤
-	if is_dead:
-		print("👑 BOSS已死亡，取消召唤")
-		return
-		
-	print("👑 BOSS使用召唤技能!")
-	
-	# 更新最后使用召唤的时间
-	last_summon_time = Time.get_unix_time_from_system()
-	
-	# 创建召唤特效
-	create_summon_effect()
-	
-	# 召唤小兵
-	summon_minions()
+	projectile.visual_id = &"boss_orb"
+	projectile.speed = 400
 
 func summon_minions() -> void:
 	if not is_instance_valid(encounter_owner) or not can_process_enemy_ai():
@@ -279,41 +277,10 @@ func summon_minions() -> void:
 	var types: Array[String] = ["elite_melee", "ranged_soldier", "ranged_soldier", "splitter"]
 	encounter_owner.request_reinforcements(self, types, "summon_%d" % encounter_summon_index)
 
-func create_summon_effect() -> void:
-	"""创建召唤视觉效果"""
-	var effect_scene = load(Constants.SCENE_SKILL_EFFECT) as PackedScene
-	if not effect_scene:
-		return
-	
-	var summon_effect = effect_scene.instantiate()
-	summon_effect.global_position = global_position
-	summon_effect.skill_type = "summon"
-	summon_effect.life_time = 2.0
-	
-	# 设置召唤效果外观
-	var effect_sprite = summon_effect.get_node_or_null("Sprite2D")
-	if effect_sprite:
-		effect_sprite.modulate = Color.MAGENTA
-		effect_sprite.scale = Vector2(2.0, 2.0)
-	
-	# 添加到场景
-	var skill_effects = get_tree().current_scene.get_node_or_null(Constants.NODE_SKILL_EFFECTS)
-	if skill_effects:
-		skill_effects.add_child(summon_effect)
-	else:
-		get_tree().current_scene.add_child(summon_effect)
-	
-	# 初始化效果
-	summon_effect.initialize()
-
-## ========== 辅助方法 ==========
-
 func should_retreat() -> bool:
 	"""BOSS从不撤退"""
 	return false
 
 func get_ai_description() -> String:
 	"""获取AI描述"""
-	return "BOSS AI - 战术移动，召唤小兵，不撤退"
-
-## ========== 静态工厂方法 ==========
+	return "BOSS AI - 召唤小兵，半血后交替释放暗球和定点爆破"

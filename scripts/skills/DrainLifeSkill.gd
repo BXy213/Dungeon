@@ -61,19 +61,7 @@ func execute_skill_effect(target_position: Vector2, _target_node: Node) -> void:
 			player.heal(heal_amount)
 			print("  💚 汲取生命，回复 ", heal_amount, " 点生命值")
 		
-		# 创建汲取特效（从敌人到玩家的连线）
-		create_drain_effect(target_enemy.global_position, player.global_position)
-
-func create_drain_effect(from_pos: Vector2, _to_pos: Vector2) -> void:
-	"""创建生命汲取特效"""
-	# 创建起点特效
-	var drain_effect = create_skill_effect("targeted", from_pos)
-	drain_effect.damage = 0
-	drain_effect.life_time = 0.8
-	drain_effect.modulate = Color(0.6, 0.0, 0.6, 0.8)
-	drain_effect.initialize()
-	
-	# TODO: 可以添加Line2D实现连线特效
+		SpellLink.play(target_enemy, player, &"drain_life")
 
 func get_skill_indicator_info() -> Dictionary:
 	var info = super.get_skill_indicator_info()

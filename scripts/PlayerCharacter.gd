@@ -59,7 +59,7 @@ func post_ready_setup() -> void:
 	super.post_ready_setup()
 	
 	setup_walk_sprite()
-	buff_system.buff_applied.connect(_show_fire_boost)
+	buff_system.buff_applied.connect(_show_buff_art)
 	
 	# 初始化状态管理器
 	setup_state_manager()
@@ -224,9 +224,11 @@ func create_basic_attack_projectile(target_pos: Vector2) -> void:
 	# ✅ 在设置完所有属性并添加到场景后初始化
 	projectile.initialize()
 
-func _show_fire_boost(buff: BuffSystem.BuffInstance) -> void:
+func _show_buff_art(buff: BuffSystem.BuffInstance) -> void:
 	if buff.buff_type == BuffSystem.BuffType.DAMAGE_BOOST:
 		CombatFX.show_embers(self)
+	else:
+		BuffArt.attach(self, buff)
 
 var _recoil: Tween
 

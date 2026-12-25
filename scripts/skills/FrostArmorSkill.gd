@@ -29,12 +29,6 @@ func execute_skill_effect(_target_position: Vector2, _target_node: Node) -> void
 	if not player:
 		return
 	
-	# 创建护甲视觉效果（短暂的释放特效，不是持续的光环）
-	var armor_effect = create_skill_effect("instant", player.global_position)
-	armor_effect.life_time = 0.5  # ✅ 修复：只显示0.5秒的释放特效
-	armor_effect.modulate = Color(0.5, 0.8, 1.0, 0.8)
-	armor_effect.initialize()
-	
 	# 施加寒冰护甲buff（提供伤害减免+反击减速）
 	if player.has_node("BuffSystem"):
 		var buff_system = player.get_node("BuffSystem")

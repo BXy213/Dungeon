@@ -9,6 +9,7 @@ var points: PackedVector2Array
 var progress: float
 var locked: bool
 var bow: bool
+var tint: Color
 
 func _ready() -> void:
 	z_index = -2
@@ -26,6 +27,7 @@ func sample(enemy: SoldierEnemy) -> void:
 		points = PackedVector2Array([enemy.aim * minf(distance, 32), enemy.aim * distance])
 	else:
 		points = enemy.strike_sector()
+		tint = enemy.blade_tint
 	queue_redraw()
 
 func _draw() -> void:
@@ -47,5 +49,5 @@ func _draw() -> void:
 		draw_polyline(outline, edge, 1.6, true)
 		if progress > 0.02:
 			draw_set_transform(Vector2.ZERO, 0, Vector2.ONE * progress)
-			draw_colored_polygon(points, Color("ff4d2a57"))
+			draw_colored_polygon(points, Color(tint, 0.39))
 			draw_polyline(points.slice(1), Color("fff1a99c"), 2.0, true)

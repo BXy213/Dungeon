@@ -42,18 +42,6 @@ func execute_skill_effect(_target_position: Vector2, _target_node: Node) -> void
 		# 施加攻击强化
 		buff_system.apply_buff(BuffSystem.BuffType.STRENGTHEN, buff_duration, damage_boost_strength, player)
 		
-		# 创建视觉效果
-		var effect = create_skill_effect("instant", player.global_position)
-		effect.modulate = skill_color
-		effect.life_time = 0.8
-		effect.initialize()  # ✅ 初始化
-		
-		# 添加光环效果
-		var aura = create_skill_effect("heal", player.global_position)
-		aura.modulate = skill_color
-		aura.life_time = 1.5
-		aura.initialize()  # ✅ 初始化
-		
 		print("⚡ 灵动迅捷释放! 移动速度+", int(speed_boost_strength * 100), "%, 攻击力+", int(damage_boost_strength * 100), "%, 持续 ", buff_duration, " 秒")
 
 func get_skill_indicator_info() -> Dictionary:

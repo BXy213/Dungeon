@@ -17,7 +17,7 @@ func _init(p_player: Node = null, p_skill_manager: Node = null):
 	max_range = 400.0  # 400像素射程限制
 	skill_radius = 150.0  # 150像素AOE范围
 	skill_color = Color.ORANGE
-	description = "在目标区域造成范围伤害"
+	description = "陨石在 0.42 秒后落地，对落点范围内的敌人造成伤害"
 	cast_type = SkillCastType.TARGET_AREA
 
 func execute_skill_effect(target_position: Vector2, _target_node: Node) -> void:
@@ -29,11 +29,12 @@ func execute_skill_effect(target_position: Vector2, _target_node: Node) -> void:
 	var skill_damage = int(player_attack * damage_multiplier)
 	
 	# 创建爆炸效果
-	var explosion = create_skill_effect("aoe", target_position)
-	explosion.skill_radius = skill_radius
-	explosion.damage = skill_damage
-	explosion.life_time = 2.0
-	explosion.initialize()  # ✅ 初始化
+	var fall_time := 0.42
+	FieldArt.play(player, target_position, &"meteor", skill_radius, fall_time)
+	await player.get_tree().create_timer(fall_time, false).timeout
+	if not is_instance_valid(player) or not player.is_inside_tree():
+		return
+	FieldArt.play(player, target_position, &"impact", skill_radius, 0.55)
 	
 	# 对范围内敌人造成伤害
 	var enemies = find_enemies_in_area(target_position, skill_radius)

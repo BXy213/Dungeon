@@ -3,7 +3,9 @@ class_name BomberEnemy
 
 const BOMBER_TEXTURE = preload("res://art/enemies/enemy_bomber.png")
 
-# 💣 自爆兵 - 死亡时爆炸（参考DOTA特克斯/LOL炼金男爵虫子）
+const FUSE_DURATION := 0.7
+var fuse: FieldArt
+var fuse_time := 0.0
 
 ## ========== 自爆兵特有属性 ==========
 
@@ -69,12 +71,6 @@ func setup_enemy_nodes() -> void:
 	sprite = bomber_sprite
 	print("  ✓ Sprite2D已创建")
 	
-	# 添加脉冲动画（像定时炸弹）
-	var tween = create_tween()
-	tween.set_loops()
-	tween.tween_property(bomber_sprite, "modulate:a", 0.5, 0.5)
-	tween.tween_property(bomber_sprite, "modulate:a", 1.0, 0.5)
-	
 	# 创建CollisionShape2D节点
 	var collision_shape = CollisionShape2D.new()
 	collision_shape.name = "CollisionShape2D"
@@ -99,53 +95,53 @@ func setup_visuals() -> void:
 		bomber_sprite.scale = Vector2.ONE
 		sprite = bomber_sprite
 		print("  ✓ 自爆兵贴图已设置, visible: ", bomber_sprite.visible, ", scale: ", bomber_sprite.scale)
-		
-		# 重新创建脉冲动画
-		var tween = create_tween()
-		tween.set_loops()
-		tween.tween_property(bomber_sprite, "modulate:a", 0.5, 0.5)
-		tween.tween_property(bomber_sprite, "modulate:a", 1.0, 0.5)
-	else:
-		print("  ⚠️ 自爆兵setup_visuals()时Sprite2D不存在！")
 
 func _physics_process(delta: float) -> void:
 	super._physics_process(delta)
-	
-	if not can_process_enemy_ai() or not current_target:
-		velocity = Vector2.ZERO
+	if not can_process_enemy_ai() or not is_instance_valid(current_target) or current_target.is_dead:
+		_cancel_fuse()
 		return
-	
 	velocity = Vector2.ZERO
-	var distance_to_target = get_distance_to(current_target)
-	
-	# 检查是否在引爆范围内
-	if distance_to_target <= detonate_range:
-		_detonate()
+	if fuse:
+		fuse_time += delta
+		var progress := minf(fuse_time / FUSE_DURATION, 1.0)
+		fuse.global_position = global_position
+		fuse.sample_warning(fuse_time)
+		foot_ring.set_charge(progress)
+		sprite.self_modulate = Color.WHITE.lerp(Color("ff4938"), absf(sin(progress * PI * (2 + progress * 3))))
+		if progress >= 1:
+			_detonate()
+	elif get_distance_to(current_target) <= detonate_range:
+		fuse = FieldArt.play(self, global_position, &"fuse", explosion_radius, FUSE_DURATION)
+		current_target.character_died.connect(_cancel_fuse.unbind(1))
 	else:
-		# 快速冲向目标
 		execute_chase_behavior()
 
-## ========== 自爆兵AI行为 ==========
+func _cancel_fuse() -> void:
+	if fuse:
+		if is_instance_valid(current_target) and current_target.character_died.is_connected(_cancel_fuse.unbind(1)):
+			current_target.character_died.disconnect(_cancel_fuse.unbind(1))
+		fuse.queue_free()
+		fuse = null
+		fuse_time = 0
+		foot_ring.set_charge(0)
+		sprite.self_modulate = Color.WHITE
 
-func _find_target():
-	if not can_process_enemy_ai():
-		current_target = null
-		return
-	"""寻找玩家目标"""
-	if is_dead:
-		return
-	
-	var player = get_tree().get_first_node_in_group(Constants.GROUP_PLAYERS)
-	if player:
-		var distance = global_position.distance_to(player.global_position)
-		if distance <= detection_range:
-			current_target = player
-			
-			# 如果非常接近，立即引爆
-			if distance <= detonate_range:
-				_detonate()
+func set_stunned(stunned: bool) -> void:
+	if stunned:
+		_cancel_fuse()
+	super.set_stunned(stunned)
 
-## ========== 自爆逻辑 ==========
+func begin_encounter_return() -> void:
+	_cancel_fuse()
+	super.begin_encounter_return()
+
+func _find_target() -> void:
+	if not can_process_enemy_ai() or fuse:
+		return
+	var player := get_tree().get_first_node_in_group(Constants.GROUP_PLAYERS) as CharacterBase
+	if player and not player.is_dead and get_distance_to(player) <= detection_range:
+		current_target = player
 
 func _detonate() -> void:
 	"""引爆自己"""
@@ -154,28 +150,13 @@ func _detonate() -> void:
 	
 	is_dead = true
 	var damage := int(current_attack_damage * explosion_damage_multiplier)
-	_deferred_create_explosion_effect.call_deferred(global_position, damage)
+	_cancel_fuse()
+	FieldArt.play(self, global_position, &"impact", explosion_radius, 0.5)
 	var player = get_tree().get_first_node_in_group(Constants.GROUP_PLAYERS)
 	if player and not player.is_dead and global_position.distance_to(player.global_position) <= explosion_radius:
 		player.take_damage(damage, self)
 	character_died.emit(self)
 	queue_free()
-
-func _deferred_create_explosion_effect(explosion_position: Vector2, damage_to_deal: int) -> void:
-	"""延迟创建爆炸效果（在下一帧执行）"""
-	var SkillEffectScene = load(Constants.SCENE_SKILL_EFFECT) as PackedScene
-	if not SkillEffectScene:
-		return
-	
-	var explosion = SkillEffectScene.instantiate()
-	explosion.global_position = explosion_position
-	explosion.skill_type = "aoe"
-	explosion.skill_radius = explosion_radius
-	explosion.damage = damage_to_deal
-	explosion.life_time = 1.0
-	explosion.modulate = Color(1.0, 0.3, 0.0, 0.8)
-	get_tree().current_scene.add_child(explosion)
-	explosion.initialize()
 
 func die() -> void:
 	_detonate()

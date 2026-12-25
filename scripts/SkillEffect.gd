@@ -9,6 +9,7 @@ var direction: Vector2 = Vector2.RIGHT
 var damage: int = 0
 var skill_type: String = "projectile"
 var visual_id: StringName
+var primary_shot := true
 var traveled_distance: float = 0.0
 var skill_radius: float = 0.0  # 技能作用范围半径（通用）
 var skill_width: float = 0.0  # 技能宽度（用于定向技能如龙卷风、声波）
@@ -46,7 +47,7 @@ func initialize() -> void:
 	get_tree().create_timer(life_time, false).timeout.connect(queue_free)
 	if is_projectile_type() and visual_id in ProjectileArt.STYLES:
 		ProjectileArt.attach(self)
-		if is_instance_valid(source) and source.has_method("show_release"):
+		if primary_shot and is_instance_valid(source) and source.has_method("show_release"):
 			source.show_release(direction)
 		return
 
@@ -256,7 +257,8 @@ func handle_player_projectile_collision(body: Node2D) -> void:
 			_show_impact(body, Color.WHITE)
 			queue_free()
 		else:
-			# 穿透技能，命中后继续飞行并可以命中其他目标
+			if visual_id in ProjectileArt.STYLES:
+				CombatFX.burst(self, body.global_position, visual_id, direction)
 			DebugLog.debug(["  ✈️ 技能继续飞行，可以命中其他未命中的目标"], DebugLog.CATEGORY_COMBAT)
 
 func handle_enemy_projectile_collision(body: Node2D) -> void:

@@ -11,7 +11,7 @@ const MINI_SPLITTER_TEXTURE = preload("res://art/enemies/enemy_mini_splitter.png
 # 分裂相关
 @export var split_count: int = 3  # 分裂数量
 @export var is_mini_split: bool = false  # 是否为分裂出来的小型体
-var mini_split_multiplier: float = 0.5  # 小型体属性倍率
+var hop_time := 0.0  # 小型体属性倍率
 
 # AI相关
 var current_target: Node = null
@@ -148,6 +148,9 @@ func setup_visuals() -> void:
 
 func _physics_process(delta: float) -> void:
 	super._physics_process(delta)
+	if is_mini_split and sprite:
+		hop_time += delta * 10
+		sprite.offset.y = -absf(sin(hop_time)) * 6.0 if velocity.length() > 0 else 0.0
 	
 	if not can_process_enemy_ai() or not current_target:
 		velocity = Vector2.ZERO
@@ -187,6 +190,7 @@ func die() -> void:
 	if is_dead:
 		return
 	# Reserve children before emitting character_died so the camp stays active.
+	FieldArt.play(self, global_position, &"split", 32 if is_mini_split else 70, 0.4)
 	if not is_mini_split and is_instance_valid(encounter_owner):
 		var types: Array[String] = []
 		for index in range(split_count):
@@ -207,23 +211,7 @@ func execute_chase_behavior() -> void:
 		move_and_slide()
 
 func set_projectile_appearance(projectile: Node) -> void:
-	"""
-	设置分裂体弹道外观
-	✅ 重写基类方法，自定义紫色弹道
-	"""
-	var sprite_node = projectile.get_node_or_null("Sprite2D")
-	if sprite_node:
-		# 根据是否为小型分裂体设置不同的颜色
-		if is_mini_split:
-			sprite_node.modulate = Color(0.6, 0.3, 0.6)  # 浅紫色弹道（小型分裂体）
-			sprite_node.scale = Vector2(0.22, 0.22)  # 更小的弹道
-			print("  🎨 小分裂体弹道外观: 浅紫色, 大小 0.22")
-		else:
-			sprite_node.modulate = Color(0.8, 0.2, 0.8)  # 紫色弹道（普通分裂体）
-			sprite_node.scale = Vector2(0.32, 0.32)  # 中等大小
-			print("  🎨 分裂体弹道外观: 紫色, 大小 0.32")
-	
-	# 设置弹道速度
+	projectile.visual_id = &"slime_mini" if is_mini_split else &"slime"
 	projectile.speed = 300
 
 func get_ai_description() -> String:
